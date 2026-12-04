@@ -59,6 +59,10 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         std::env::consts::OS
     );
     let mut app = App::new();
+    #[cfg(all(feature = "dlss-rr", any(target_os = "windows", target_os = "linux")))]
+    app.insert_resource(bevy::anti_alias::dlss::DlssProjectId(
+        bevy::asset::uuid::Uuid::from_u128(0x721a60e3d8f74b4dafb0738ab69dc6d1),
+    ));
     use tdark_core::graphics::GraphicsBackend;
     let backend = args
         .windows(2)
@@ -86,6 +90,12 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
     {
         let mut settings =
             bevy_framegen::FrameGenSettings::with_dlss("721a60e3-d8f7-4b4d-afb0-738ab69dc6d1");
+        // NGX has process-wide lifetime. Use one owner per backend: Bevy's
+        // SR/RR integration on Vulkan, FrameGen's DLSS integration on DX12.
+        #[cfg(feature = "dlss-rr")]
+        if backend != GraphicsBackend::DirectX12 {
+            settings.dlss = None;
+        }
         if let Some(dlss) = &mut settings.dlss {
             let libraries = if cfg!(windows) {
                 "lib/Windows_x86_64/rel"
@@ -137,6 +147,7 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         )
         .add_plugins(bevy::solari::SolariPlugins)
         .add_plugins(bevy::solari::pathtracer::PathtracingPlugin)
+        .add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin)
         .add_plugins(bevy::post_process::auto_exposure::AutoExposurePlugin)
         .insert_resource(bevy::pbr::DefaultOpaqueRendererMethod::forward())
         .add_plugins(EguiPlugin::default())

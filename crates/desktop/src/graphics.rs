@@ -41,6 +41,10 @@ pub struct GraphicsStatus {
     pub fps_presented: Option<f64>,
     pub note: String,
     pub auto_exposure_active: bool,
+    pub gpu_pass_ms: Vec<(String, f64)>,
+    pub ray_reconstruction_available: bool,
+    pub denoising_active: bool,
+    pub reconstruction_active: String,
     pub mesh_entities: usize,
     pub visible_mesh_entities: usize,
     pub raytracing_mesh_entities: usize,
@@ -97,6 +101,11 @@ pub struct RenderResources<'w> {
     adapter: Res<'w, RenderAdapterInfo>,
     pipeline_health: Res<'w, SharedPipelineHealth>,
     point_shadow_map: ResMut<'w, PointLightShadowMap>,
+    diagnostics: Res<'w, bevy::diagnostic::DiagnosticsStore>,
+    #[cfg(all(feature = "dlss-rr", any(target_os = "windows", target_os = "linux")))]
+    rr_support: Option<Res<'w, bevy::anti_alias::dlss::DlssRayReconstructionSupported>>,
+    #[cfg(all(feature = "dlss-rr", any(target_os = "windows", target_os = "linux")))]
+    sr_support: Option<Res<'w, bevy::anti_alias::dlss::DlssSuperResolutionSupported>>,
 }
 
 /// Solari requires exactly position, normal, UV and tangent attributes, with U32
@@ -235,6 +244,33 @@ pub fn apply(
     let adapter = &resources.adapter;
     let pipeline_health = &resources.pipeline_health;
     status.gpu = adapter.name.clone();
+    status.gpu_pass_ms = resources
+        .diagnostics
+        .iter()
+        .filter_map(|diagnostic| {
+            let path = diagnostic.path().as_str();
+            path.strip_suffix("/elapsed_gpu")
+                .filter(|_| {
+                    diagnostic
+                        .measurement()
+                        .is_some_and(|sample| sample.time.elapsed().as_secs_f32() < 1.)
+                })
+                .and_then(|pass| {
+                    diagnostic
+                        .smoothed()
+                        .map(|milliseconds| (pass.to_owned(), milliseconds))
+                })
+        })
+        .collect();
+    status.gpu_pass_ms.sort_by(|a, b| a.0.cmp(&b.0));
+    status.denoising_active = status
+        .gpu_pass_ms
+        .iter()
+        .any(|(pass, _)| pass.contains("dlss_ray_reconstruction"));
+    #[cfg(all(feature = "dlss-rr", any(target_os = "windows", target_os = "linux")))]
+    {
+        status.ray_reconstruction_available = resources.rr_support.is_some();
+    }
     status.mesh_entities = meshes.iter().count();
     status.visible_mesh_entities = meshes
         .iter()
@@ -272,14 +308,39 @@ pub fn apply(
     {
         status.fsr_available = support.fsr;
         status.dlss_available = support.dlss;
+        #[cfg(feature = "dlss-rr")]
+        {
+            status.dlss_available |= resources.sr_support.is_some();
+        }
         status.dlss_frame_generation_available = support.dlss_generated_frames > 0;
         status.frames_rendered = stats.rendered();
         status.frames_generated = stats.generated();
     }
     let config = &state.settings.current.graphics;
+    status.denoising_active &= config.ray_tracing == RayTracing::Realtime
+        && matches!(
+            config.reconstruction,
+            Reconstruction::Auto | Reconstruction::Dlss
+        );
+    status.reconstruction_active = if status.denoising_active {
+        "DLSS Ray Reconstruction · passe GPU observado".into()
+    } else if config.ray_tracing != RayTracing::Reference
+        && matches!(
+            config.reconstruction,
+            Reconstruction::Auto | Reconstruction::Dlss
+        )
+        && status
+            .gpu_pass_ms
+            .iter()
+            .any(|(pass, _)| pass.contains("dlss_super_resolution"))
+    {
+        "DLSS Super Resolution · passe GPU observado".into()
+    } else {
+        "Nenhum passe DLSS medido neste momento".into()
+    };
     let rt = status.ray_tracing_available && config.ray_tracing != RayTracing::Off;
     window.title = format!(
-        "TDark {} · {} | {} | DLSS: {} | FSR: {} | RT: {}",
+        "TDark {} · {} | {} | {} | DLSS: {} | FSR: {} | RT: {}",
         if state.launcher {
             "Projetos"
         } else if state.standalone {
@@ -289,6 +350,7 @@ pub fn apply(
         },
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
+        status.backend,
         if status.dlss_available {
             "disponível"
         } else {
@@ -347,6 +409,14 @@ pub fn apply(
             light.shadow_maps_enabled = enabled;
         }
     }
+    // NGX rejects tiny transient targets while the dock layout initializes.
+    if camera.iter().any(|(_, camera, _)| {
+        camera
+            .physical_viewport_size()
+            .is_none_or(|size| size.x < 64 || size.y < 64)
+    }) {
+        return;
+    }
     if applied.0.as_ref() == Some(config) {
         return;
     }
@@ -365,6 +435,12 @@ pub fn apply(
         material.opaque_render_method = material_method;
     }
     status.note.clear();
+    if config.ray_tracing != RayTracing::Off && !status.ray_tracing_available {
+        status.note = format!(
+            "Ray Tracing solicitado indisponível em {}. Use Vulkan nesta integração; reinicie ao trocar a API.",
+            status.backend
+        );
+    }
     if !state.standalone && config.frame_generation != Reconstruction::Off {
         status.note = "A geração de quadros é aplicada na janela do executável do jogo.".into();
     }
@@ -430,12 +506,67 @@ pub fn apply(
             use bevy_framegen::{FrameGeneration, Technique, Upscaling, UpscalingQuality};
             use tdark_core::graphics::ReconstructionQuality as Q;
             camera.remove::<(Upscaling, FrameGeneration)>();
+            let use_rr = rt
+                && config.ray_tracing == RayTracing::Realtime
+                && status.ray_reconstruction_available
+                && matches!(
+                    config.reconstruction,
+                    Reconstruction::Auto | Reconstruction::Dlss
+                );
+            let use_native_sr = !use_rr
+                && config.ray_tracing != RayTracing::Reference
+                && matches!(
+                    config.reconstruction,
+                    Reconstruction::Auto | Reconstruction::Dlss
+                )
+                && status.dlss_available
+                && status.backend == "Vulkan"
+                && cfg!(feature = "dlss-rr");
+            #[cfg(all(feature = "dlss-rr", any(target_os = "windows", target_os = "linux")))]
+            {
+                use bevy::anti_alias::dlss::{
+                    Dlss, DlssPerfQualityMode, DlssRayReconstructionFeature,
+                    DlssSuperResolutionFeature,
+                };
+                camera.remove::<Dlss<DlssRayReconstructionFeature>>();
+                camera.remove::<Dlss<DlssSuperResolutionFeature>>();
+                let quality = match config.reconstruction_quality {
+                    Q::NativeAa => DlssPerfQualityMode::Dlaa,
+                    Q::Quality => DlssPerfQualityMode::Quality,
+                    Q::Balanced => DlssPerfQualityMode::Balanced,
+                    Q::Performance => DlssPerfQualityMode::Performance,
+                    Q::UltraPerformance => DlssPerfQualityMode::UltraPerformance,
+                };
+                if use_rr {
+                    camera.insert(Dlss::<DlssRayReconstructionFeature> {
+                        perf_quality_mode: quality,
+                        ..default()
+                    });
+                    status.upscaling_requested = format!(
+                        "DLSS Ray Reconstruction · {:?}",
+                        config.reconstruction_quality
+                    );
+                } else if use_native_sr {
+                    camera.insert(Dlss::<DlssSuperResolutionFeature> {
+                        perf_quality_mode: quality,
+                        ..default()
+                    });
+                    status.upscaling_requested = format!(
+                        "DLSS Super Resolution · {:?}",
+                        config.reconstruction_quality
+                    );
+                }
+            }
             let technique = |value| match value {
                 Reconstruction::Dlss => Technique::Dlss,
                 Reconstruction::Fsr => Technique::Fsr,
                 _ => Technique::Auto,
             };
-            if config.reconstruction != Reconstruction::Off {
+            if config.reconstruction != Reconstruction::Off
+                && !use_rr
+                && !use_native_sr
+                && config.ray_tracing != RayTracing::Reference
+            {
                 let requested = technique(config.reconstruction);
                 if let Some(available) = support.upscaling(requested) {
                     camera.insert(Upscaling {

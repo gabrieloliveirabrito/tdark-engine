@@ -40,14 +40,14 @@ impl GameClass for Rifle {
                 .unwrap_or(default) as u32
         };
         Some(Self {
-            ammo: integer("ammo", 5),
-            capacity: integer("capacity", 5),
-            reserve: integer("reserve", 40),
+            ammo: integer("ammo", 30),
+            capacity: integer("capacity", 30),
+            reserve: integer("reserve", 150),
             damage: class
                 .properties
                 .get("damage")
                 .and_then(|v| v.as_f64())
-                .unwrap_or(50.) as f32,
+                .unwrap_or(35.) as f32,
         })
     }
     fn write(self, entity: &mut SceneEntity) {
@@ -118,8 +118,15 @@ impl FpsState {
         let Some((owner, _)) = scene.parent_component::<Living>(weapon) else {
             return;
         };
-        let eye = scene.world_position(owner) + Vec3::Y * 0.65;
+        let eye = input.aim_ray.as_ref().map_or_else(
+            || scene.world_position(owner) + Vec3::Y * 0.65,
+            |ray| ray.origin,
+        );
         let direction = input.look_direction.normalize_or_zero();
+        let shot_direction = input
+            .aim_ray
+            .as_ref()
+            .map_or(direction, |ray| ray.direction.normalize_or_zero());
         self.cooldown = (self.cooldown - dt).max(0.);
         self.recoil *= (-dt * 18.).exp();
         self.tracer_remaining = (self.tracer_remaining - dt).max(0.);
@@ -158,7 +165,7 @@ impl FpsState {
                 if let Some(damage) = fired {
                     let hit = physics.raycast(
                         eye,
-                        direction,
+                        shot_direction,
                         100.,
                         QueryOptions {
                             ignore: Some(owner),
@@ -179,10 +186,10 @@ impl FpsState {
                         }
                     }
                     self.shots += 1;
-                    self.cooldown = 0.65;
+                    self.cooldown = 0.2;
                     self.recoil = 1.;
                     self.tracer_remaining = 0.07;
-                    update_tracer(scene, eye, direction, distance);
+                    update_tracer(scene, eye, shot_direction, distance);
                 }
             }
         }
@@ -196,7 +203,7 @@ impl FpsState {
                 entity.transform.rotation = Vec3::new(pitch.to_degrees(), yaw.to_degrees(), 0.);
             }
             if entity.id == weapon {
-                entity.transform.position.z = -0.62 + self.recoil * 0.055;
+                entity.transform.position.z = -0.42 + self.recoil * 0.055;
             }
             if let Some(mut target) = Target::read(entity) {
                 if target.living.health <= 0. && target.respawn_remaining == 0. {

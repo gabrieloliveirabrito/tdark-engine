@@ -119,6 +119,7 @@ impl EditorState {
                     std::env::current_dir().unwrap_or_default()
                 }
             });
+        let project_dir = project_dir.canonicalize().unwrap_or(project_dir);
         let project: Project = io::read(&project_dir.join("project.json")).unwrap_or_default();
         let path = args
             .windows(2)

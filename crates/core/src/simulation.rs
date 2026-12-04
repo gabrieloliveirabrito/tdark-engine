@@ -8,6 +8,11 @@ use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct InputRay {
+    pub origin: Vec3,
+    pub direction: Vec3,
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct InputFrame {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub actions: BTreeMap<String, u64>,
@@ -19,6 +24,9 @@ pub struct InputFrame {
     pub sequence: u64,
     #[serde(default)]
     pub look_direction: Vec3,
+    /// Ray through the center of the camera image displayed to the player.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aim_ray: Option<InputRay>,
     #[serde(default)]
     pub jump_serial: u64,
     #[serde(default)]

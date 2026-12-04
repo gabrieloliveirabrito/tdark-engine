@@ -17,9 +17,13 @@ O jogo executa dentro do editor; Play não recompila Rust.
 | F6 | Pausar ou continuar |
 | F9 | Salvar uma captura |
 
-A arma começa com cinco cartuchos e quarenta de reserva. Cada disparo usa um
+A cena atual usa o M4A1 em modo semiautomático, com trinta cartuchos e cento e
+cinquenta de reserva. O rifle anterior foi preservado como asset de referência.
+Cada clique dispara um tiro, com intervalo mínimo de 0,2 segundo. Cada disparo usa um
 raycast a partir da câmera, desconta munição e pode causar dano ao primeiro
-alvo atingido. A recarga leva 1,6 segundo. Os alvos reaparecem após quatro
+alvo atingido. O raio agora vem do centro da câmera exibida, incluindo sua
+posição interpolada, em vez de reconstruir a origem separadamente na física.
+A revisão nativa de precisão ainda está pendente. A recarga leva 1,6 segundo. Os alvos reaparecem após quatro
 segundos. O HUD mostra munição, reserva, acertos e disparos reais da simulação.
 Essas regras estão em `src/gameplay/fps.rs`, no projeto do jogo.
 
@@ -27,7 +31,8 @@ A arma é filha do rig de mira, que pertence ao jogador. O código procura o
 componente Living nos pais e chama métodos tipados da classe Rifle e dos
 componentes. O core fornece esses mecanismos sem conter regras de tiro.
 
-Os modelos originais do rifle e das caixas são CC0 da Poly Haven; os capacetes
+O M4A1 é CC0 de nisu / 3DModelsCC0, convertido sem simplificação a partir do
+FBX publicado no OpenGameArt. As caixas são CC0 da Poly Haven; os capacetes
 são CC0 do Khronos. As texturas PBR e a geometria foram preservadas. A arena
 ainda usa formas simples para testar movimento e iluminação. Faltam ambiente
 final, braços animados, animação do ferrolho, sons de tiro e refinamento visual.

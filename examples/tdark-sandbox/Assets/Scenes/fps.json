@@ -360,14 +360,14 @@
     },
     {
       "id": 5003,
-      "name": "Rifle 7.62 · Poly Haven CC0",
+      "name": "M4A1 / semiautomatic / CC0",
       "class": {
         "rust_type": "tdark_sandbox::gameplay::fps::Rifle",
         "properties": {
-          "ammo": 5,
-          "capacity": 5,
-          "damage": 50.0,
-          "reserve": 40
+          "ammo": 30,
+          "capacity": 30,
+          "damage": 35,
+          "reserve": 150
         }
       },
       "enabled": true,
@@ -376,12 +376,12 @@
         "position": [
           0.22,
           -0.22,
-          -0.62
+          -0.42
         ],
         "rotation": [
-          0.0,
-          90.0,
-          0.0
+          0,
+          0,
+          0
         ],
         "scale": [
           1.0,
@@ -399,7 +399,7 @@
       "audio_listener": false,
       "interactable": false,
       "navigation_obstacle": false,
-      "gltf_asset": "polyhaven/bolt_action_rifle_7_62/bolt_action_rifle_7_62_2k.gltf"
+      "gltf_asset": "Models/Weapons/M4A1/M4A1.glb"
     },
     {
       "id": 5004,

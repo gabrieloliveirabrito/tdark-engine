@@ -83,8 +83,8 @@ pub fn setup(
     settings.auto_create_primary_context = false;
     let editor_target = if !state.standalone && !state.launcher {
         let image = Image::new_target_texture(
-            1,
-            1,
+            1280,
+            720,
             bevy::render::render_resource::TextureFormat::Bgra8UnormSrgb,
             None,
         );
@@ -714,6 +714,23 @@ pub fn update(
     }
     let paused = state.session.as_ref().is_some_and(|s| s.paused) || state.settings_open;
     let mut input = InputFrame {
+        aim_ray: if running_game {
+            cameras.single().ok().and_then(|(camera, transform)| {
+                let center = state.viewport.center();
+                camera
+                    .viewport_to_world(
+                        transform,
+                        scene_cursor(&state, &window, Vec2::new(center.x, center.y)),
+                    )
+                    .ok()
+                    .map(|ray| tdark_core::simulation::InputRay {
+                        origin: transform.translation(),
+                        direction: *ray.direction,
+                    })
+            })
+        } else {
+            None
+        },
         actions: state.action_serials.clone(),
         direction: if game_input { direction } else { Vec3::ZERO },
         look_direction: Quat::from_euler(EulerRot::YXZ, state.game_yaw, -state.game_pitch, 0.)

@@ -313,9 +313,7 @@ pub fn open(state: &mut EditorState, directory: PathBuf) {
         hidden(&mut command);
         command.spawn().map_err(|e| e.to_string())?;
         remember(&directory, &project.name);
-        if state.launcher {
-            state.exit_requested = true;
-        }
+        state.exit_requested = true;
         Ok(())
     })();
     if let Err(error) = result {
@@ -389,6 +387,11 @@ pub fn poll_build(state: &mut EditorState) {
                 "Compilação falhou. {}\n{tail}",
                 build.log.display()
             ));
+            if let Some(dock) = &mut state.dock
+                && let Some(path) = dock.find_tab(&"Console".to_owned())
+            {
+                let _ = dock.set_active_tab(path);
+            }
         }
         Ok(None) => state.project_build = Some(build),
         Err(error) => state.log(error.to_string()),

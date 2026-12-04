@@ -8,6 +8,7 @@ alwaysApply: true
 ## Trabalho e Git
 - Crie PR somente por pedido explícito. Use branch dedicada e deixe-a ativa. Não faça merge nem volte à base automaticamente.
 - Preserve alterações existentes; não invente remoto, credenciais ou validações.
+- A comparação entre implementações usa as branches locais `development` e `codex`. Mantenha o trabalho desta versão em `codex`; não altere a versão Claude nem faça merge entre as versões sem pedido.
 - Priorize qualidade visual e modelos de qualidade. Não adote low poly ou minificação como objetivo de produto.
 - Mantenha indentação e organização legíveis. Use rustfmt no Rust e blocos claros nos scripts; evite comprimir declarações, condicionais ou funções em linhas únicas.
 - Engine nativa Rust, licença MIT OU Apache-2.0; Y para cima, XZ para o terreno, uma unidade equivale a um metro.
@@ -34,4 +35,4 @@ alwaysApply: true
 - Regras adicionais `.cursor/rules/*.mdc` ou `.md` são incorporadas em um bloco gerado nos três arquivos de instruções; edite os arquivos de origem desse bloco. Alterações em `.gitignore` e outros arquivos de `.cursor/` atualizam a revisão em todos os pares; mantenha as regras de ignore no arquivo próprio.
 - O watcher iniciado por `scripts/dev.py` propaga alterações. O hook de commit e o CI rejeitam divergências. Se dois corpos forem editados de formas diferentes, resolva o conflito com `--source` explícito; nunca sobrescreva silenciosamente.
 
-<!-- instructions-revision: c06bc624c1d1965f -->
+<!-- instructions-revision: 82afb47343272210 -->

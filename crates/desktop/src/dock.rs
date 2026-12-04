@@ -40,7 +40,9 @@ fn hierarchy_row(ui: &mut egui::Ui, id: u64, selected: bool, label: String) -> e
                 egui::Sense::click_and_drag(),
             );
             let visuals = ui.style().interact_selectable(&response, selected);
-            ui.painter().rect_filled(rect, 3., visuals.bg_fill);
+            if selected || response.hovered() {
+                ui.painter().rect_filled(rect, 3., visuals.bg_fill);
+            }
             ui.painter().with_clip_rect(rect.shrink(2.)).text(
                 rect.left_center() + egui::vec2(25., 0.),
                 egui::Align2::LEFT_CENTER,

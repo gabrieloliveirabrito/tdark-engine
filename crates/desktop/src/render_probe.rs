@@ -84,6 +84,7 @@ pub fn capture_reflections(
         3 if ready && seconds > 8. => Some("reflections-realtime"),
         5 if ready && seconds > 8. => Some("reflections-reference"),
         8 if ready && seconds > 8. => Some("reflections-no-objects"),
+        10 if ready && seconds > 12. => Some("reflections-ray-reconstruction"),
         _ => None,
     };
     if let Some(label) = capture {
@@ -107,7 +108,17 @@ pub fn capture_reflections(
             probe.stage = 3;
             probe.since = Instant::now();
         }
-        4 if seconds > 2. => {
+        4 if seconds > 2. && status.ray_reconstruction_available => {
+            state.settings.current.graphics.reconstruction = Reconstruction::Dlss;
+            state.settings.current.graphics.reconstruction_quality =
+                tdark_core::graphics::ReconstructionQuality::NativeAa;
+            state.status =
+                "Comparação de reflexos / DLSS Ray Reconstruction / resolução nativa".into();
+            probe.stage = 10;
+            probe.since = Instant::now();
+        }
+        4 | 11 if seconds > 2. => {
+            state.settings.current.graphics.reconstruction = Reconstruction::Off;
             state.settings.current.graphics.ray_tracing = RayTracing::Reference;
             state.status = "Comparação de reflexos / path tracing / câmera fixa".into();
             probe.stage = 5;

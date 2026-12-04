@@ -1,4 +1,4 @@
-use crate::{state::EditorState, ui};
+use crate::state::EditorState;
 use bevy_egui::egui;
 use std::{path::PathBuf, time::Instant};
 
@@ -14,6 +14,83 @@ pub struct AssetBrowser {
     error: Option<String>,
     page: usize,
     drag: Option<(PathBuf, egui::Pos2)>,
+    selected: Option<PathBuf>,
+}
+
+fn file_row(
+    ui: &mut egui::Ui,
+    path: &std::path::Path,
+    directory: bool,
+    bytes: u64,
+    selected: bool,
+) -> egui::Response {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let (rect, response) = ui.allocate_exact_size(
+        egui::vec2(ui.available_width(), 28.),
+        egui::Sense::click_and_drag(),
+    );
+    let visuals = ui.style().interact_selectable(&response, selected);
+    if selected || response.hovered() {
+        ui.painter().rect_filled(rect, 2., visuals.bg_fill);
+    }
+    let center = rect.left_center() + egui::vec2(12., 0.);
+    if directory {
+        let color = egui::Color32::from_rgb(205, 177, 104);
+        ui.painter().rect_filled(
+            egui::Rect::from_center_size(center, egui::vec2(15., 10.)),
+            1.,
+            color,
+        );
+        ui.painter().rect_filled(
+            egui::Rect::from_min_size(center + egui::vec2(-7.5, -8.), egui::vec2(7., 4.)),
+            1.,
+            color,
+        );
+    } else {
+        ui.painter().rect_stroke(
+            egui::Rect::from_center_size(center, egui::vec2(11., 15.)),
+            1.,
+            egui::Stroke::new(1., visuals.text_color()),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let name_width = rect.width() * 0.64;
+    ui.painter()
+        .with_clip_rect(egui::Rect::from_min_max(
+            rect.min + egui::vec2(25., 0.),
+            egui::pos2(rect.left() + name_width - 8., rect.bottom()),
+        ))
+        .text(
+            rect.left_center() + egui::vec2(25., 0.),
+            egui::Align2::LEFT_CENTER,
+            name.as_ref(),
+            egui::FontId::proportional(13.),
+            visuals.text_color(),
+        );
+    let kind = if directory {
+        "Folder"
+    } else {
+        path.extension()
+            .and_then(|value| value.to_str())
+            .unwrap_or("File")
+    };
+    ui.painter().text(
+        egui::pos2(rect.left() + name_width, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        kind,
+        egui::FontId::proportional(12.),
+        ui.visuals().weak_text_color(),
+    );
+    if !directory {
+        ui.painter().text(
+            rect.right_center() - egui::vec2(8., 0.),
+            egui::Align2::RIGHT_CENTER,
+            format!("{:.1} KiB", bytes as f64 / 1024.),
+            egui::FontId::proportional(12.),
+            ui.visuals().weak_text_color(),
+        );
+    }
+    response.on_hover_text(path.display().to_string())
 }
 
 pub fn root(project: &std::path::Path) -> PathBuf {
@@ -49,14 +126,6 @@ pub fn show(state: &mut EditorState, ui: &mut egui::Ui) {
         if ui.text_edit_singleline(&mut browser.filter).changed() {
             browser.page = 0;
         }
-        ui.menu_button("Criar objeto primitivo", |ui| {
-            for kind in tdark_core::scene::Primitive::ALL {
-                if ui.button(kind.label()).clicked() {
-                    ui::add_primitive(state, kind);
-                    ui.close();
-                }
-            }
-        });
     });
     if browser
         .refreshed
@@ -136,42 +205,35 @@ pub fn show(state: &mut EditorState, ui: &mut egui::Ui) {
         }
     });
     let mut model_rects = Vec::new();
+    ui.separator();
+    ui.horizontal(|ui| {
+        ui.label("Name");
+        ui.add_space((ui.available_width() * 0.5).max(0.));
+        ui.weak("Type / Size");
+    });
     egui::ScrollArea::vertical().show(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 1.;
         for (path, directory, bytes) in files.iter().skip(browser.page * 100).take(100) {
-            let name = path.file_name().unwrap_or_default().to_string_lossy();
             let extension = path
                 .extension()
                 .and_then(|e| e.to_str())
                 .unwrap_or("")
                 .to_lowercase();
             let model = matches!(extension.as_str(), "glb" | "gltf");
-            ui.horizontal(|ui| {
-                ui.monospace(if *directory {
-                    "PASTA"
-                } else if model {
-                    "MODELO"
-                } else {
-                    &extension
-                });
-                let response = if model {
-                    ui.dnd_drag_source(
-                        egui::Id::new(("asset", path)),
-                        AssetDrop(path.clone()),
-                        |ui| {
-                            ui.label(name.as_ref());
-                        },
-                    )
-                    .response
-                } else {
-                    ui.button(name.as_ref())
-                };
+            ui.push_id(path, |ui| {
+                let response = file_row(
+                    ui,
+                    path,
+                    *directory,
+                    *bytes,
+                    browser.selected.as_ref() == Some(path),
+                );
+                if response.clicked() {
+                    browser.selected = Some(path.clone());
+                }
                 if model {
                     model_rects.push((path.clone(), response.rect));
-                }
-                if model && ui.small_button("Inserir").clicked() {
-                    let center = state.viewport.center();
-                    state.pending_asset_drop =
-                        Some((path.clone(), bevy::prelude::Vec2::new(center.x, center.y)));
+                    response.dnd_set_drag_payload(AssetDrop(path.clone()));
                 }
                 if response.double_clicked() {
                     if *directory {
@@ -182,10 +244,6 @@ pub fn show(state: &mut EditorState, ui: &mut egui::Ui) {
                         state.open_scene(root.join(path));
                     }
                 }
-                if !directory {
-                    ui.weak(format!("{:.1} KiB", *bytes as f64 / 1024.));
-                }
-                response.on_hover_text(path.display().to_string());
             });
         }
     });

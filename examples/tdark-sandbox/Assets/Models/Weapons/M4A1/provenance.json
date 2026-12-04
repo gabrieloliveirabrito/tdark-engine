@@ -1,0 +1,140 @@
+{
+  "source": "https://opengameart.org/content/m4a1-assault-rifle",
+  "author": "nisu / 3DModelsCC0",
+  "license": "CC0-1.0",
+  "archive_sha256": "ed5779ec82718861964227e2aad2a900978ea087081154365d6d86246be62f0d",
+  "modifications": "FBX converted to glTF; original PBR maps connected; no mesh simplification.",
+  "meshes": [
+    {
+      "name": "Magazine",
+      "dimensions_blender": [
+        0.02059055119752884,
+        0.184360533952713,
+        0.08725795894861221
+      ],
+      "vertices": 348,
+      "polygons": 736
+    },
+    {
+      "name": "Base",
+      "dimensions_blender": [
+        0.047216374427080154,
+        0.188844695687294,
+        0.24117152392864227
+      ],
+      "vertices": 1540,
+      "polygons": 1357
+    },
+    {
+      "name": "Charging_Handle",
+      "dimensions_blender": [
+        0.039115116000175476,
+        0.00771845318377018,
+        0.186912402510643
+      ],
+      "vertices": 68,
+      "polygons": 46
+    },
+    {
+      "name": "Sight_2",
+      "dimensions_blender": [
+        0.010454638861119747,
+        0.02776806242763996,
+        0.006260512862354517
+      ],
+      "vertices": 126,
+      "polygons": 108
+    },
+    {
+      "name": "Switch1",
+      "dimensions_blender": [
+        0.006134612485766411,
+        0.01348842866718769,
+        0.012828242033720016
+      ],
+      "vertices": 30,
+      "polygons": 21
+    },
+    {
+      "name": "Switch2",
+      "dimensions_blender": [
+        0.027538614347577095,
+        0.010919393040239811,
+        0.013754506595432758
+      ],
+      "vertices": 57,
+      "polygons": 44
+    },
+    {
+      "name": "Sight",
+      "dimensions_blender": [
+        0.026430636644363403,
+        0.02233503758907318,
+        0.0382271483540535
+      ],
+      "vertices": 446,
+      "polygons": 812
+    },
+    {
+      "name": "Firemode_Selector",
+      "dimensions_blender": [
+        0.006901509594172239,
+        0.030960654839873314,
+        0.013303394429385662
+      ],
+      "vertices": 63,
+      "polygons": 53
+    },
+    {
+      "name": "Trigger",
+      "dimensions_blender": [
+        0.0033836732618510723,
+        0.034070730209350586,
+        0.0236803088337183
+      ],
+      "vertices": 36,
+      "polygons": 34
+    },
+    {
+      "name": "Ejector_Lid",
+      "dimensions_blender": [
+        0.021447360515594482,
+        0.009587550535798073,
+        0.08553945273160934
+      ],
+      "vertices": 68,
+      "polygons": 61
+    },
+    {
+      "name": "Ejector_2",
+      "dimensions_blender": [
+        0.011572008021175861,
+        0.07162664085626602,
+        0.013603718020021915
+      ],
+      "vertices": 20,
+      "polygons": 18
+    },
+    {
+      "name": "Barrel",
+      "dimensions_blender": [
+        0.06177745386958122,
+        0.09860903769731522,
+        0.4362373948097229
+      ],
+      "vertices": 1997,
+      "polygons": 1933
+    },
+    {
+      "name": "Stock",
+      "dimensions_blender": [
+        0.031702883541584015,
+        0.13965480029582977,
+        0.20609264075756073
+      ],
+      "vertices": 360,
+      "polygons": 320
+    }
+  ],
+  "glb_sha256": "171f61e7dd8886ab057c2509999846572d3eb3b658ff1a771cf1c0108aaa2c99"
+}

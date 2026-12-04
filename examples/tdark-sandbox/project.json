@@ -22,6 +22,17 @@
       "rust_type": "tdark_sandbox::gameplay::door::Door",
       "source": "src/gameplay/door.rs",
       "description": "Porta dinâmica com dobradiça. Folga de 8 cm sobre o chão, massa de 30 kg e amortecimento angular. Os corpos conectados não colidem entre si."
+    },
+    {
+      "rust_type": "tdark_sandbox::gameplay::fps::Rifle",
+      "source": "src/gameplay/fps.rs",
+      "description": "Rifle do projeto. Munição, recarga, disparo por raycast e acesso ao Living nos ancestrais."
+    },
+    {
+      "rust_type": "tdark_sandbox::gameplay::fps::Target",
+      "base": "tdark_core::scene::Living",
+      "source": "src/gameplay/fps.rs",
+      "description": "Alvo de treino com vida e reaparecimento após quatro segundos."
     }
   ],
   "initial_settings": {
@@ -58,12 +69,12 @@
     "fov": 60.0
   },
   "actions": {
+    "Fire": "MouseLeft",
     "Interact": "E",
     "Jump": "Space",
     "Move": "WASD",
-    "ToggleCameraPerspective": "V",
-    "Fire": "MouseLeft",
-    "Reload": "R"
+    "Reload": "R",
+    "ToggleCameraPerspective": "V"
   },
   "modules": [
     "physics",

@@ -508,6 +508,34 @@ pub(crate) fn entity_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
         ui.add(egui::Slider::new(&mut mesh.metallic, 0. ..=1.).text("Metálico"));
         ui.add(egui::Slider::new(&mut mesh.roughness, 0.05..=1.).text("Rugosidade"));
     }
+    if let Some(light) = &mut e.lighting {
+        section(ui, "LIGHTING SOURCE · TDARK_CORE::SCENE::LIGHTINGSOURCE");
+        ui.checkbox(&mut light.directional, "Luz direcional");
+        ui.color_edit_button_rgb(&mut light.color);
+        ui.horizontal(|ui| {
+            ui.label(if light.directional {
+                "Iluminância · lux"
+            } else {
+                "Fluxo luminoso · lúmens"
+            });
+            ui.add(
+                egui::DragValue::new(&mut light.intensity)
+                    .speed(100.)
+                    .range(0. ..=10_000_000.),
+            );
+        });
+        if !light.directional {
+            ui.horizontal(|ui| {
+                ui.label("Alcance · metros");
+                ui.add(
+                    egui::DragValue::new(&mut light.range)
+                        .speed(0.1)
+                        .range(0.1..=1000.),
+                );
+            });
+        }
+        ui.checkbox(&mut light.shadows, "Projetar sombras");
+    }
     if let Some(c) = &mut e.collider {
         section(ui, "COLLIDER / RIGIDBODY · TDARK_CORE");
         egui::ComboBox::from_id_salt("body")
@@ -919,8 +947,58 @@ fn windows(state: &mut EditorState, ctx: &mut egui::Context) {
                             "RAM · editor",
                             format!("{:.1} MiB", state.memory as f64 / 1048576.),
                         ),
-                        ("GPU / VRAM / apresentação", "Indisponível".into()),
-                        ("DLSS / RT / Frame Generation", "Não integrados".into()),
+                        ("GPU", state.graphics_status.gpu.clone()),
+                        ("API efetiva", state.graphics_status.backend.clone()),
+                        (
+                            "Reconstrução configurada",
+                            state.graphics_status.upscaling_requested.clone(),
+                        ),
+                        (
+                            "Ray Tracing efetivo",
+                            state.graphics_status.ray_tracing_active.clone(),
+                        ),
+                        (
+                            "DLSS Ray Reconstruction · suporte",
+                            state
+                                .graphics_status
+                                .ray_reconstruction_available
+                                .to_string(),
+                        ),
+                        (
+                            "Denoiser · passe medido na GPU",
+                            if state.graphics_status.denoising_active {
+                                "DLSS Ray Reconstruction".into()
+                            } else {
+                                "Não observado".into()
+                            },
+                        ),
+                        (
+                            "Geração de quadros configurada",
+                            state.graphics_status.frame_generation_requested.clone(),
+                        ),
+                        (
+                            "FPS · contador do renderer",
+                            state
+                                .graphics_status
+                                .fps_rendered
+                                .map_or_else(|| "Indisponível".into(), |fps| format!("{fps:.1}")),
+                        ),
+                        (
+                            "FPS · incluindo gerados",
+                            state
+                                .graphics_status
+                                .fps_presented
+                                .map_or_else(|| "Indisponível".into(), |fps| format!("{fps:.1}")),
+                        ),
+                        (
+                            "Quadros renderizados / gerados",
+                            format!(
+                                "{} / {}",
+                                state.graphics_status.frames_rendered,
+                                state.graphics_status.frames_generated
+                            ),
+                        ),
+                        ("VRAM total do processo", "Indisponível nesta API".into()),
                     ] {
                         ui.label(k);
                         ui.monospace(v);
@@ -947,6 +1025,25 @@ fn windows(state: &mut EditorState, ctx: &mut egui::Context) {
                         ui.end_row();
                     }
                 });
+                if !state.graphics_status.note.is_empty() {
+                    ui.label(&state.graphics_status.note);
+                }
+                egui::CollapsingHeader::new("GPU · tempos medidos por passe")
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        if state.graphics_status.gpu_pass_ms.is_empty() {
+                            ui.weak(
+                                "Aguardando timestamps da GPU; não estimado pelo tempo da CPU.",
+                            );
+                        }
+                        egui::ScrollArea::vertical()
+                            .max_height(180.)
+                            .show(ui, |ui| {
+                                for (pass, milliseconds) in &state.graphics_status.gpu_pass_ms {
+                                    ui.label(format!("{milliseconds:.3} ms · {pass}"));
+                                }
+                            });
+                    });
             });
     }
     if state.about_open {

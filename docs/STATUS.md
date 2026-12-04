@@ -1,5 +1,40 @@
 # Cobertura do plano
 
+## Revisão atual na branch codex
+
+As branches locais `development` e `codex` partem do snapshot `bf28fc2`; `codex`
+fica ativa para esta implementação. Nenhum PR, remoto ou merge foi criado.
+
+O lote atual inclui título com API efetiva, hierarquia em árvore com seleção
+alinhada, Biblioteca com linhas de arquivos e pastas, controles dedicados de
+LightingSource e abertura automática do console quando o build Rust falha.
+Abrir outro projeto encerra a janela anterior após iniciar o novo projeto.
+Um caminho relativo de projeto agora é normalizado antes de compilar scripts.
+
+O disparo passou a receber o raio do centro da câmera renderizada. O M4A1 CC0
+substitui o rifle de ferrolho na cena inicial, com carregador de trinta e modo
+semiautomático. O humanoide MakeHuman detalhado está como candidato em Assets,
+com clipes de rifle; segurar a arma e a validação nativa ainda estão pendentes.
+As imagens de avaliação em `captures/asset-review-v1` foram feitas no Blender.
+
+DLSS Ray Reconstruction foi integrado como feature opcional `dlss-rr`, com
+timestamps reais dos passes no painel de desempenho. O build Windows concluiu;
+o protocolo comparativo `captures/reflections-rr-v4` concluiu com código zero,
+reflexos e redução de ruído observados e passe RR medido na GPU. Veja `DLSS-RR.md`. Foram encontrados
+e corrigidos a inicialização num alvo de 1×1 pixel e o uso simultâneo de dois
+controladores NGX; execução e finalização passaram na nova série. Movimento,
+materiais adicionais e a cena FPS ainda precisam de revisão.
+O FPS foi observado com M4A1, dois acertos centrais em ciclos independentes,
+diagnóstico RR/GPU e relógio parado após encerrar Play. A noite ainda exige
+ajuste: o céu fica claro e a iluminação do campo é fraca. Solari atualmente
+registra luzes direcionais e malhas emissivas, sem integrar PointLight ao seu
+caminho de amostragem; a fonte pontual raster não comprova luz pontual em RT.
+Fotos e limites em `captures/fps-rr-v3/README.md`.
+
+Não foram executados testes Rust neste lote. Português/inglês, prefabs por
+arraste, refinamento completo da Biblioteca e aceite dos demais itens continuam
+abertos. Os registros abaixo descrevem lotes anteriores.
+
 ## Fluxo atual: Assets e Play dentro do editor
 
 O pedido curto está em `PEDIDO.md`; a explicação para quem não conhece Rust está

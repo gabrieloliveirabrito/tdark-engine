@@ -5,6 +5,10 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
+[features]
+default = []
+dlss-rr = ["bevy/dlss"]
+
 [[bin]]
 name = "tdark-editor"
 path = "src/editor_main.rs"

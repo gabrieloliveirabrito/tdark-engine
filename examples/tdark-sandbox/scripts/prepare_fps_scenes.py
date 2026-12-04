@@ -62,10 +62,9 @@ def main(replace=False):
                  primitive(5007, "Parede lateral", [-10., 2., -4.], [.3, 4., 20.], [.21, .24, .26])]
     entities.append(empty(5001, "FPS / scale compensation", [0., .65 / 1.8, 0.], (1 / .65, 1 / 1.8, 1 / .65), 5000))
     entities.append(empty(5002, "FPS / aim rig", [0., 0., 0.], parent=5001))
-    weapon = model(5003, "Rifle 7.62 · Poly Haven CC0",
-        "polyhaven/bolt_action_rifle_7_62/bolt_action_rifle_7_62_2k.gltf", [.22, -.22, -.62], parent=5002)
-    weapon["transform"]["rotation"] = [0., 90., 0.]
-    weapon["class"] = dict(rust_type="tdark_sandbox::gameplay::fps::Rifle", properties=dict(ammo=5, capacity=5, reserve=40, damage=50.))
+    weapon = model(5003, "M4A1 / semiautomatic / CC0",
+        "Models/Weapons/M4A1/M4A1.glb", [.22, -.22, -.42], parent=5002)
+    weapon["class"] = dict(rust_type="tdark_sandbox::gameplay::fps::Rifle", properties=dict(ammo=30, capacity=30, reserve=150, damage=35.))
     entities.append(weapon)
     tracer = primitive(5004, "FPS / tracer", [0., 1., 0.], [.01, .01, 1.], [.2, .7, 1.])
     tracer.update(enabled=False, collider=None, rigid_body=None)
