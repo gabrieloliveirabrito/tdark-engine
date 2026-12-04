@@ -1,5 +1,10 @@
 # Acessar objetos e chamar comportamentos
 
+Prefabs e ligações de modelos a ossos estão explicados em
+[Prefabs e personagens](PREFABS-E-PERSONAGENS.md). O componente `BoneSocket`
+faz parte da API tipada de componentes; seu `rig` referencia o objeto que
+contém o modelo animado e `bone` escolhe o socket, como `WeaponR`.
+
 Cada objeto tem um ID persistente. Você usa esse ID para buscar componentes
 sem depender do texto do nome na hierarquia. Os exemplos usam a API nova; sua
 compilação e integração estão sendo verificadas neste lote.

@@ -1,0 +1,42 @@
+{
+  "04-reflections-reference-raw.png": {
+    "reflected_floor": {
+      "roi": [
+        600,
+        530,
+        750,
+        580
+      ],
+      "mean_absolute_highpass_8bit": 0.29377815315315314
+    },
+    "foreground_floor": {
+      "roi": [
+        900,
+        690,
+        1100,
+        730
+      ],
+      "mean_absolute_highpass_8bit": 0.507177033492823
+    }
+  },
+  "05-reflections-reference-denoised.png": {
+    "reflected_floor": {
+      "roi": [
+        600,
+        530,
+        750,
+        580
+      ],
+      "mean_absolute_highpass_8bit": 0.14576295045045046
+    },
+    "foreground_floor": {
+      "roi": [
+        900,
+        690,
+        1100,
+        730
+      ],
+      "mean_absolute_highpass_8bit": 0.17181685273790537
+    }
+  }
+}

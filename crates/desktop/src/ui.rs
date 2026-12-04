@@ -497,6 +497,25 @@ pub(crate) fn entity_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
         }
     }
     ui.separator();
+    if let Some(living) = &mut e.living {
+        section(ui, "LIVING · TDARK_CORE::SCENE::LIVING");
+        ui.horizontal(|ui| {
+            ui.label("Vida");
+            ui.add(
+                egui::DragValue::new(&mut living.health)
+                    .speed(1.)
+                    .range(0. ..=1_000_000.),
+            );
+        });
+        ui.horizontal(|ui| {
+            ui.label("Velocidade · m/s");
+            ui.add(
+                egui::DragValue::new(&mut living.speed)
+                    .speed(0.1)
+                    .range(0. ..=1000.),
+            );
+        });
+    }
     if let Some(mesh) = &mut e.mesh {
         section(ui, "MESH RENDERER");
         ui.label(mesh.primitive.label());
@@ -507,6 +526,28 @@ pub(crate) fn entity_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
         }
         ui.add(egui::Slider::new(&mut mesh.metallic, 0. ..=1.).text("Metálico"));
         ui.add(egui::Slider::new(&mut mesh.roughness, 0.05..=1.).text("Rugosidade"));
+    }
+    if let Some(socket) = &mut e.bone_socket {
+        section(ui, "BONE SOCKET · TDARK_CORE::SCENE::BONESOCKET");
+        let label = state
+            .active_scene()
+            .entity(socket.rig)
+            .map(|rig| rig.name.as_str())
+            .unwrap_or("Rig ausente");
+        let response = ui.button(format!("Rig: {label} · #{}", socket.rig));
+        if let Some(id) = response.dnd_release_payload::<u64>()
+            && state
+                .active_scene()
+                .entity(*id)
+                .is_some_and(|rig| rig.gltf_asset.is_some())
+        {
+            socket.rig = *id;
+        }
+        ui.horizontal(|ui| {
+            ui.label("Osso / socket");
+            ui.text_edit_singleline(&mut socket.bone);
+        });
+        ui.weak("Transform acima é o deslocamento local no osso. Arraste o rig para trocar a referência.");
     }
     if let Some(light) = &mut e.lighting {
         section(ui, "LIGHTING SOURCE · TDARK_CORE::SCENE::LIGHTINGSOURCE");
@@ -720,6 +761,36 @@ pub(crate) fn entity_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
             ui.close();
         }
     });
+    if ui.button("Salvar objeto e filhos como prefab").clicked() {
+        let result = (|| -> Result<std::path::PathBuf, String> {
+            let prefab = tdark_core::prefab::Prefab::capture(state.active_scene(), id)?;
+            let folder = crate::asset_browser::root(&state.project_dir).join("Prefabs");
+            std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+            let name = e
+                .name
+                .chars()
+                .map(|character| {
+                    if character.is_alphanumeric() || character == '-' {
+                        character
+                    } else {
+                        '_'
+                    }
+                })
+                .collect::<String>();
+            let mut path = folder.join(format!("{name}.prefab.json"));
+            let mut index = 2;
+            while path.exists() {
+                path = folder.join(format!("{name}-{index}.prefab.json"));
+                index += 1;
+            }
+            io::atomic_write(&path, &prefab).map_err(|error| error.to_string())?;
+            Ok(path)
+        })();
+        match result {
+            Ok(path) => state.log(format!("Prefab salvo: {}", path.display())),
+            Err(error) => state.log(error),
+        }
+    }
     if ui.button("Salvar como prefab de jogador").clicked() {
         state.project.prefabs.insert("player".into(), e.clone());
         state.project.default_player_prefab = Some("player".into());
@@ -1237,6 +1308,15 @@ fn graphics_controls(
             }
         });
     ui.weak("Trocar a API gráfica exige reiniciar. O suporte real aparece abaixo.");
+    if !status.ray_tracing_available && !status.ray_tracing_missing_features.is_empty() {
+        ui.colored_label(
+            egui::Color32::LIGHT_YELLOW,
+            "Este backend ainda não fornece todos os recursos exigidos pelo renderer de raios.",
+        );
+        ui.collapsing("Detalhes do backend", |ui| {
+            ui.monospace(&status.ray_tracing_missing_features);
+        });
+    }
     use tdark_core::graphics::{
         RayTracing as RT, Reconstruction as R, ReconstructionQuality as Q, ShadowQuality as S,
     };
@@ -1324,6 +1404,14 @@ fn graphics_controls(
                 }
             });
         ui.weak("Alta e Ultra reutilizam amostras entre quadros para reduzir ruído.");
+    }
+    if graphics.ray_tracing == RT::Reference {
+        ui.checkbox(
+            &mut graphics.path_tracing_denoise,
+            "Reduzir ruído · filtro de geometria e luminância",
+        );
+        ui.weak("4 amostras por quadro. A acumulação mantém os dados originais; o filtro atua na exibição.");
+        ui.weak("Para convergir, mantenha a câmera imóvel e pause a simulação.");
     }
     egui::ComboBox::from_id_salt("shadow-quality")
         .selected_text(format!("Sombras raster · {:?}", graphics.shadow_quality))

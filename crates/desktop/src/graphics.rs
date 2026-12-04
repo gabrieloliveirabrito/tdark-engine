@@ -32,6 +32,7 @@ pub struct GraphicsStatus {
     pub dlss_available: bool,
     pub dlss_frame_generation_available: bool,
     pub ray_tracing_available: bool,
+    pub ray_tracing_missing_features: String,
     pub upscaling_requested: String,
     pub frame_generation_requested: String,
     pub ray_tracing_active: String,
@@ -117,12 +118,15 @@ pub fn prepare_raytracing_meshes(
     mut assets: ResMut<Assets<Mesh>>,
     mut events: MessageReader<AssetEvent<Mesh>>,
     mut copies: Local<std::collections::HashMap<AssetId<Mesh>, Handle<Mesh>>>,
-    entities: Query<(
-        Entity,
-        &Mesh3d,
-        Has<bevy::mesh::skinning::SkinnedMesh>,
-        Option<&RaytracingMesh3d>,
-    )>,
+    entities: Query<
+        (
+            Entity,
+            &Mesh3d,
+            Has<bevy::mesh::skinning::SkinnedMesh>,
+            Option<&RaytracingMesh3d>,
+        ),
+        Without<crate::selection::SelectionMesh>,
+    >,
 ) {
     for event in events.read() {
         if let AssetEvent::Modified { id } | AssetEvent::Removed { id } = event {
@@ -166,26 +170,33 @@ pub fn prepare_raytracing_meshes(
     }
 }
 
-fn raytracing_mesh(source: &Mesh) -> Option<Mesh> {
+pub(crate) fn raytracing_mesh(source: &Mesh) -> Option<Mesh> {
     use bevy::mesh::{Indices, PrimitiveTopology};
     if source.primitive_topology() != PrimitiveTopology::TriangleList {
         return None;
     }
-    let mut mesh = source.clone();
-    let keep = [
-        Mesh::ATTRIBUTE_POSITION.id,
-        Mesh::ATTRIBUTE_NORMAL.id,
-        Mesh::ATTRIBUTE_UV_0.id,
-        Mesh::ATTRIBUTE_TANGENT.id,
-    ];
-    let remove = mesh
-        .attributes()
-        .map(|(attribute, _)| attribute.id)
-        .filter(|id| !keep.contains(id))
-        .collect::<Vec<_>>();
-    for id in remove {
-        mesh.remove_attribute(id);
+    // Build only the ray payload: cloning Mesh also duplicates dense morph
+    // buffers that are unnecessary after CPU deformation.
+    let mut mesh = Mesh::new(
+        PrimitiveTopology::TriangleList,
+        bevy::asset::RenderAssetUsages::default(),
+    );
+    for attribute in [
+        Mesh::ATTRIBUTE_POSITION,
+        Mesh::ATTRIBUTE_NORMAL,
+        Mesh::ATTRIBUTE_UV_0,
+        Mesh::ATTRIBUTE_TANGENT,
+    ] {
+        if let Some(values) = source.attribute(attribute.id) {
+            mesh.insert_attribute(attribute, values.clone());
+        }
     }
+    let indices = match source.indices() {
+        Some(Indices::U16(indices)) => indices.iter().map(|&i| u32::from(i)).collect(),
+        Some(Indices::U32(indices)) => indices.clone(),
+        None => (0..mesh.count_vertices() as u32).collect(),
+    };
+    mesh.insert_indices(Indices::U32(indices));
     if mesh.attribute(Mesh::ATTRIBUTE_UV_0).is_none() {
         mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, vec![[0., 0.]; mesh.count_vertices()]);
     }
@@ -195,12 +206,6 @@ fn raytracing_mesh(source: &Mesh) -> Option<Mesh> {
     if mesh.attribute(Mesh::ATTRIBUTE_TANGENT).is_none() && mesh.generate_tangents().is_err() {
         return None;
     }
-    let indices = match mesh.indices() {
-        Some(Indices::U16(indices)) => indices.iter().map(|&i| u32::from(i)).collect(),
-        Some(Indices::U32(indices)) => indices.clone(),
-        None => (0..mesh.count_vertices() as u32).collect(),
-    };
-    mesh.insert_indices(Indices::U32(indices));
     mesh.enable_raytracing = true;
     Some(mesh)
 }
@@ -304,6 +309,14 @@ pub fn apply(
     status.ray_tracing_available = device
         .features()
         .contains(SolariPlugins::required_wgpu_features());
+    status.ray_tracing_missing_features = if status.ray_tracing_available {
+        String::new()
+    } else {
+        format!(
+            "{:?}",
+            SolariPlugins::required_wgpu_features().difference(device.features())
+        )
+    };
     #[cfg(any(target_os = "windows", target_os = "linux"))]
     {
         status.fsr_available = support.fsr;
@@ -317,6 +330,8 @@ pub fn apply(
         status.frames_generated = stats.generated();
     }
     let config = &state.settings.current.graphics;
+    let rt = status.ray_tracing_available && config.ray_tracing != RayTracing::Off;
+    let reference = rt && config.ray_tracing == RayTracing::Reference;
     status.denoising_active &= config.ray_tracing == RayTracing::Realtime
         && matches!(
             config.reconstruction,
@@ -324,7 +339,7 @@ pub fn apply(
         );
     status.reconstruction_active = if status.denoising_active {
         "DLSS Ray Reconstruction · passe GPU observado".into()
-    } else if config.ray_tracing != RayTracing::Reference
+    } else if !reference
         && matches!(
             config.reconstruction,
             Reconstruction::Auto | Reconstruction::Dlss
@@ -338,7 +353,6 @@ pub fn apply(
     } else {
         "Nenhum passe DLSS medido neste momento".into()
     };
-    let rt = status.ray_tracing_available && config.ray_tracing != RayTracing::Off;
     window.title = format!(
         "TDark {} · {} | {} | {} | DLSS: {} | FSR: {} | RT: {}",
         if state.launcher {
@@ -496,7 +510,10 @@ pub fn apply(
                     });
                 }
                 RayTracing::Reference => {
-                    camera.insert(Pathtracer::default());
+                    camera.insert(Pathtracer {
+                        denoise: config.path_tracing_denoise,
+                        ..default()
+                    });
                 }
                 _ => {}
             }
@@ -514,7 +531,7 @@ pub fn apply(
                     Reconstruction::Auto | Reconstruction::Dlss
                 );
             let use_native_sr = !use_rr
-                && config.ray_tracing != RayTracing::Reference
+                && !reference
                 && matches!(
                     config.reconstruction,
                     Reconstruction::Auto | Reconstruction::Dlss
@@ -565,7 +582,7 @@ pub fn apply(
             if config.reconstruction != Reconstruction::Off
                 && !use_rr
                 && !use_native_sr
-                && config.ray_tracing != RayTracing::Reference
+                && !reference
             {
                 let requested = technique(config.reconstruction);
                 if let Some(available) = support.upscaling(requested) {

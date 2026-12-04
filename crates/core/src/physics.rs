@@ -102,9 +102,6 @@ impl Physics {
     }
     fn insert_actor(&mut self, scene: &Scene, e: &SceneEntity) {
         let p = self;
-        if !e.enabled {
-            return;
-        }
         if e.ragdoll.as_ref().is_some_and(|r| r.enabled) {
             return;
         }
@@ -129,6 +126,7 @@ impl Physics {
             p.controllers.insert(e.id, config.clone());
         }
         body = body
+            .enabled(scene.enabled_in_hierarchy(e.id))
             .pose(Isometry::from_parts(
                 Translation::from(v(world_position)),
                 rotation(world_rotation),
@@ -163,6 +161,7 @@ impl Physics {
         };
         p.colliders.insert_with_parent(
             shape
+                .enabled(scene.enabled_in_hierarchy(e.id))
                 .friction(c.friction)
                 .restitution(c.restitution)
                 .sensor(c.sensor)
@@ -180,7 +179,6 @@ impl Physics {
         let p = self;
         if let Some(ragdoll) = &e.ragdoll
             && ragdoll.enabled
-            && e.enabled
         {
             let matrix = scene.world_matrix(e.id);
             let (scale, entity_rot, _) = matrix.to_scale_rotation_translation();
@@ -190,6 +188,7 @@ impl Physics {
                 let q = entity_rot * bone.rotation;
                 let handle = p.bodies.insert(
                     RigidBodyBuilder::dynamic()
+                        .enabled(scene.enabled_in_hierarchy(e.id))
                         .pose(Isometry::from_parts(
                             Translation::from(v(center)),
                             rotation(q),
@@ -203,6 +202,7 @@ impl Physics {
                 let half = bone.half_length * scale.y;
                 p.colliders.insert_with_parent(
                     ColliderBuilder::capsule_y(half.max(0.), radius.max(0.01))
+                        .enabled(scene.enabled_in_hierarchy(e.id))
                         .mass(bone.mass_kg.max(0.01))
                         .friction(0.7)
                         .user_data(e.id as u128),
@@ -369,6 +369,37 @@ impl Physics {
             bodies: &self.bodies,
             colliders: &self.colliders,
             filter,
+        }
+    }
+    /// Apply game-driven activation without destroying or duplicating physics resources.
+    /// A disabled ancestor also disables every attached actor in its subtree.
+    pub fn sync_enabled(&mut self, scene: &Scene) {
+        let mut changed = false;
+        for (id, handle) in self
+            .handles
+            .iter()
+            .map(|(id, handle)| (*id, *handle))
+            .chain(self.ragdolls.iter().map(|((id, _), handle)| (*id, *handle)))
+        {
+            let enabled = scene.enabled_in_hierarchy(id);
+            let Some(body) = self.bodies.get_mut(handle) else {
+                continue;
+            };
+            if body.is_enabled() != enabled {
+                body.set_enabled(enabled);
+                changed = true;
+            }
+            for handle in body.colliders() {
+                if let Some(collider) = self.colliders.get_mut(*handle)
+                    && collider.is_enabled() != enabled
+                {
+                    collider.set_enabled(enabled);
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            self.refresh_queries();
         }
     }
     pub fn step(&mut self) {
@@ -576,7 +607,8 @@ impl Physics {
             .collect()
     }
     fn matches(&self, c: &rapier3d::prelude::Collider, o: QueryOptions) -> bool {
-        (o.sensors || !c.is_sensor())
+        c.is_enabled()
+            && (o.sensors || !c.is_sensor())
             && o.ignore != Some(c.user_data as u64)
             && c.collision_groups().memberships.bits() & o.layers != 0
     }
@@ -693,7 +725,7 @@ fn actor_changed(before: &Scene, after: &Scene, id: EntityId) -> bool {
     {
         return false;
     }
-    a.enabled != b.enabled
+    before.enabled_in_hierarchy(id) != after.enabled_in_hierarchy(id)
         || a.body != b.body
         || a.collider != b.collider
         || a.rigid_body != b.rigid_body

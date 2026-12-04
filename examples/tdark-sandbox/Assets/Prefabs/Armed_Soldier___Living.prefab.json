@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "root": 5317,
+  "entities": [
+    {
+      "id": 5317,
+      "name": "Armed Soldier / Living",
+      "class": {
+        "rust_type": "tdark_sandbox::gameplay::fps::Target",
+        "properties": {
+          "respawn_remaining": 0
+        }
+      },
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          -0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "prefab": "Prefabs\\Characters\\ArmedSoldier.prefab.json",
+      "spawn_point": false,
+      "living": {
+        "health": 100.0,
+        "speed": 0.0
+      },
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false
+    },
+    {
+      "id": 5318,
+      "name": "Soldier / animated rig",
+      "enabled": true,
+      "parent": 5317,
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "animator": {
+        "asset": "Models/Characters/Soldier/Soldier-optimized.glb",
+        "clip": 1,
+        "speed": 1.0,
+        "duration_seconds": 3.0,
+        "foot_markers": []
+      },
+      "interactable": false,
+      "navigation_obstacle": false,
+      "gltf_asset": "Models/Characters/Soldier/Soldier-optimized.glb"
+    },
+    {
+      "id": 5319,
+      "name": "M4A1 / WeaponR socket",
+      "enabled": true,
+      "parent": 5318,
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "gltf_asset": "Models/Weapons/M4A1/M4A1-grip.glb",
+      "bone_socket": {
+        "rig": 5318,
+        "bone": "WeaponR"
+      }
+    },
+    {
+      "id": 5320,
+      "name": "Soldier / collision",
+      "enabled": true,
+      "parent": 5317,
+      "transform": {
+        "position": [
+          0.0,
+          0.89,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.55,
+          1.78,
+          0.55
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false
+    }
+  ]
+}

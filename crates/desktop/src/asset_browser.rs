@@ -15,82 +15,154 @@ pub struct AssetBrowser {
     page: usize,
     drag: Option<(PathBuf, egui::Pos2)>,
     selected: Option<PathBuf>,
+    descriptions: std::collections::HashMap<PathBuf, AssetInfo>,
+    thumbnails: crate::thumbnails::Thumbnails,
+}
+impl AssetBrowser {
+    pub(crate) fn navigate_to(&mut self, directory: PathBuf) {
+        self.directory = directory;
+        self.page = 0;
+        self.refreshed = None;
+    }
 }
 
-fn file_row(
-    ui: &mut egui::Ui,
-    path: &std::path::Path,
-    directory: bool,
-    bytes: u64,
-    selected: bool,
-) -> egui::Response {
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let (rect, response) = ui.allocate_exact_size(
-        egui::vec2(ui.available_width(), 28.),
-        egui::Sense::click_and_drag(),
-    );
-    let visuals = ui.style().interact_selectable(&response, selected);
-    if selected || response.hovered() {
-        ui.painter().rect_filled(rect, 2., visuals.bg_fill);
-    }
-    let center = rect.left_center() + egui::vec2(12., 0.);
+#[derive(Clone, Default)]
+struct AssetInfo {
+    name: String,
+    kind: String,
+    detail: String,
+}
+
+fn describe(path: &std::path::Path, absolute: &std::path::Path, directory: bool) -> AssetInfo {
+    let filename = path.file_name().unwrap_or_default().to_string_lossy();
     if directory {
-        let color = egui::Color32::from_rgb(205, 177, 104);
-        ui.painter().rect_filled(
-            egui::Rect::from_center_size(center, egui::vec2(15., 10.)),
-            1.,
-            color,
-        );
-        ui.painter().rect_filled(
-            egui::Rect::from_min_size(center + egui::vec2(-7.5, -8.), egui::vec2(7., 4.)),
-            1.,
-            color,
-        );
-    } else {
-        ui.painter().rect_stroke(
-            egui::Rect::from_center_size(center, egui::vec2(11., 15.)),
-            1.,
-            egui::Stroke::new(1., visuals.text_color()),
-            egui::StrokeKind::Inside,
-        );
+        return AssetInfo {
+            name: filename.into_owned(),
+            kind: "Pasta".into(),
+            detail: String::new(),
+        };
     }
-    let name_width = rect.width() * 0.64;
-    ui.painter()
-        .with_clip_rect(egui::Rect::from_min_max(
-            rect.min + egui::vec2(25., 0.),
-            egui::pos2(rect.left() + name_width - 8., rect.bottom()),
-        ))
-        .text(
-            rect.left_center() + egui::vec2(25., 0.),
-            egui::Align2::LEFT_CENTER,
-            name.as_ref(),
-            egui::FontId::proportional(13.),
-            visuals.text_color(),
-        );
-    let kind = if directory {
-        "Folder"
-    } else {
-        path.extension()
-            .and_then(|value| value.to_str())
-            .unwrap_or("File")
+    if filename.ends_with(".prefab.json") {
+        return match tdark_core::io::read::<tdark_core::prefab::Prefab>(absolute) {
+            Ok(prefab) => AssetInfo {
+                name: prefab
+                    .entities
+                    .iter()
+                    .find(|entity| entity.id == prefab.root)
+                    .map(|entity| entity.name.clone())
+                    .unwrap_or_else(|| filename.to_string()),
+                kind: "Prefab".into(),
+                detail: format!("{} objetos", prefab.entities.len()),
+            },
+            Err(error) => AssetInfo {
+                name: filename.trim_end_matches(".prefab.json").into(),
+                kind: "Prefab inválido".into(),
+                detail: error.to_string(),
+            },
+        };
+    }
+    let extension = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    let kind = match extension.as_str() {
+        "glb" | "gltf" => "Modelo 3D",
+        "png" | "jpg" | "jpeg" | "ktx2" => "Textura",
+        "wav" | "ogg" | "mp3" => "Áudio",
+        "json" if path.starts_with("Scenes") => "Cena",
+        _ => "Arquivo",
     };
-    ui.painter().text(
-        egui::pos2(rect.left() + name_width, rect.center().y),
-        egui::Align2::LEFT_CENTER,
-        kind,
-        egui::FontId::proportional(12.),
+    AssetInfo {
+        name: path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned(),
+        kind: kind.into(),
+        detail: String::new(),
+    }
+}
+
+fn asset_card(
+    ui: &mut egui::Ui,
+    info: &AssetInfo,
+    directory: bool,
+    selected: bool,
+    thumbnail: Option<egui::TextureId>,
+) -> egui::Response {
+    let (rect, response) =
+        ui.allocate_exact_size(egui::vec2(132., 120.), egui::Sense::click_and_drag());
+    let visuals = ui.style().interact_selectable(&response, selected);
+    let fill = if selected || response.hovered() {
+        visuals.bg_fill
+    } else {
+        egui::Color32::from_rgb(37, 42, 49)
+    };
+    let painter = ui.painter().with_clip_rect(rect);
+    painter.rect_filled(rect.shrink(2.), 6., fill);
+    let center = rect.center_top() + egui::vec2(0., 35.);
+    if let Some(texture) = thumbnail {
+        painter.image(
+            texture,
+            egui::Rect::from_center_size(center, egui::vec2(68., 68.)),
+            egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1., 1.)),
+            egui::Color32::WHITE,
+        );
+    } else if directory {
+        let color = egui::Color32::from_rgb(205, 177, 104);
+        painter.rect_filled(
+            egui::Rect::from_center_size(center, egui::vec2(46., 30.)),
+            3.,
+            color,
+        );
+        painter.rect_filled(
+            egui::Rect::from_min_size(center + egui::vec2(-23., -22.), egui::vec2(23., 12.)),
+            3.,
+            color,
+        );
+    } else {
+        let color = if info.kind == "Prefab" {
+            egui::Color32::from_rgb(119, 193, 235)
+        } else {
+            egui::Color32::from_rgb(146, 206, 170)
+        };
+        let corners = [
+            egui::vec2(0., -23.),
+            egui::vec2(22., -11.),
+            egui::vec2(22., 14.),
+            egui::vec2(0., 26.),
+            egui::vec2(-22., 14.),
+            egui::vec2(-22., -11.),
+        ]
+        .map(|offset| center + offset);
+        painter.add(egui::Shape::closed_line(
+            corners.to_vec(),
+            egui::Stroke::new(1.8, color),
+        ));
+        for corner in [corners[1], corners[3], corners[5]] {
+            painter.line_segment([center, corner], egui::Stroke::new(1.8, color));
+        }
+    }
+    let text = egui::WidgetText::from(info.name.as_str()).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Truncate),
+        rect.width() - 14.,
+        egui::FontId::proportional(13.),
+    );
+    painter.galley(
+        rect.left_top() + egui::vec2(7., 72.),
+        text,
+        visuals.text_color(),
+    );
+    painter.text(
+        rect.center_bottom() - egui::vec2(0., 15.),
+        egui::Align2::CENTER_CENTER,
+        &info.kind,
+        egui::FontId::proportional(11.),
         ui.visuals().weak_text_color(),
     );
-    if !directory {
-        ui.painter().text(
-            rect.right_center() - egui::vec2(8., 0.),
-            egui::Align2::RIGHT_CENTER,
-            format!("{:.1} KiB", bytes as f64 / 1024.),
-            egui::FontId::proportional(12.),
-            ui.visuals().weak_text_color(),
-        );
-    }
-    response.on_hover_text(path.display().to_string())
+    response
 }
 
 pub fn root(project: &std::path::Path) -> PathBuf {
@@ -105,6 +177,7 @@ pub fn root(project: &std::path::Path) -> PathBuf {
 pub fn show(state: &mut EditorState, ui: &mut egui::Ui) {
     let mut browser = std::mem::take(&mut state.asset_browser);
     let root = root(&state.project_dir);
+    browser.thumbnails.poll(ui.ctx());
     ui.horizontal(|ui| {
         if ui.button("Assets").clicked() {
             browser.directory.clear();
@@ -159,6 +232,25 @@ pub fn show(state: &mut EditorState, ui: &mut egui::Ui) {
         })();
         match result {
             Ok(files) => {
+                browser.thumbnails.refresh(
+                    &root,
+                    files
+                        .iter()
+                        .filter(|(path, directory, _)| {
+                            !*directory
+                                && (path.to_string_lossy().ends_with(".prefab.json")
+                                    || path.extension().is_some_and(|extension| {
+                                        extension == "glb" || extension == "gltf"
+                                    }))
+                        })
+                        .map(|(path, _, _)| root.join(path)),
+                );
+                browser.descriptions = files
+                    .iter()
+                    .map(|(path, directory, _)| {
+                        (path.clone(), describe(path, &root.join(path), *directory))
+                    })
+                    .collect();
                 browser.files = files;
                 browser.error = None;
             }
@@ -179,73 +271,98 @@ pub fn show(state: &mut EditorState, ui: &mut egui::Ui) {
         .filter(|(path, _, _)| {
             path.file_name()
                 .is_some_and(|name| name.to_string_lossy().to_lowercase().contains(&filter))
+                || browser
+                    .descriptions
+                    .get(path)
+                    .is_some_and(|info| info.name.to_lowercase().contains(&filter))
         })
         .cloned()
         .collect::<Vec<_>>();
     let pages = files.len().div_ceil(100).max(1);
     browser.page = browser.page.min(pages - 1);
-    ui.horizontal(|ui| {
-        if ui
-            .add_enabled(browser.page > 0, egui::Button::new("Anterior"))
-            .clicked()
-        {
-            browser.page -= 1;
-        }
-        ui.weak(format!(
-            "{} arquivos · página {} de {}",
-            files.len(),
-            browser.page + 1,
-            pages
-        ));
-        if ui
-            .add_enabled(browser.page + 1 < pages, egui::Button::new("Próxima"))
-            .clicked()
-        {
-            browser.page += 1;
-        }
-    });
+    if pages > 1 {
+        ui.horizontal(|ui| {
+            if ui
+                .add_enabled(browser.page > 0, egui::Button::new("Anterior"))
+                .clicked()
+            {
+                browser.page -= 1;
+            }
+            ui.weak(format!(
+                "{} arquivos · página {} de {}",
+                files.len(),
+                browser.page + 1,
+                pages
+            ));
+            if ui
+                .add_enabled(browser.page + 1 < pages, egui::Button::new("Próxima"))
+                .clicked()
+            {
+                browser.page += 1;
+            }
+        });
+    }
     let mut model_rects = Vec::new();
     ui.separator();
-    ui.horizontal(|ui| {
-        ui.label("Name");
-        ui.add_space((ui.available_width() * 0.5).max(0.));
-        ui.weak("Type / Size");
-    });
     egui::ScrollArea::vertical().show(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 1.;
-        for (path, directory, bytes) in files.iter().skip(browser.page * 100).take(100) {
-            let extension = path
-                .extension()
-                .and_then(|e| e.to_str())
-                .unwrap_or("")
-                .to_lowercase();
-            let model = matches!(extension.as_str(), "glb" | "gltf");
-            ui.push_id(path, |ui| {
-                let response = file_row(
-                    ui,
-                    path,
-                    *directory,
-                    *bytes,
-                    browser.selected.as_ref() == Some(path),
-                );
-                if response.clicked() {
-                    browser.selected = Some(path.clone());
-                }
-                if model {
-                    model_rects.push((path.clone(), response.rect));
-                    response.dnd_set_drag_payload(AssetDrop(path.clone()));
-                }
-                if response.double_clicked() {
-                    if *directory {
-                        browser.directory = path.clone();
-                        browser.page = 0;
-                        browser.refreshed = None;
-                    } else if extension == "json" && path.starts_with("Scenes") {
-                        state.open_scene(root.join(path));
+        let columns = ((ui.available_width() + 6.) / 138.).floor().max(1.) as usize;
+        egui::Grid::new("asset-cards")
+            .num_columns(columns)
+            .spacing(egui::vec2(6., 6.))
+            .show(ui, |ui| {
+                for (index, (path, directory, bytes)) in
+                    files.iter().skip(browser.page * 100).take(100).enumerate()
+                {
+                    let extension = path
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .unwrap_or("")
+                        .to_lowercase();
+                    let model = matches!(extension.as_str(), "glb" | "gltf");
+                    let prefab = path.to_string_lossy().ends_with(".prefab.json");
+                    ui.push_id(path, |ui| {
+                        let info = browser.descriptions.get(path).cloned().unwrap_or_default();
+                        let thumbnail = if model || prefab {
+                            browser.thumbnails.get(&root, path)
+                        } else {
+                            None
+                        };
+                        let response = asset_card(
+                            ui,
+                            &info,
+                            *directory,
+                            browser.selected.as_ref() == Some(path),
+                            thumbnail,
+                        )
+                        .on_hover_text(format!(
+                            "{}\n{}\n{:.1} KiB",
+                            path.display(),
+                            info.detail,
+                            *bytes as f64 / 1024.
+                        ));
+                        if response.clicked() {
+                            browser.selected = Some(path.clone());
+                        }
+                        if model || prefab {
+                            model_rects
+                                .push((path.clone(), response.rect.intersect(ui.clip_rect())));
+                            response.dnd_set_drag_payload(AssetDrop(path.clone()));
+                        }
+                        if response.double_clicked() {
+                            if *directory {
+                                browser.directory = path.clone();
+                                browser.page = 0;
+                                browser.refreshed = None;
+                            } else if extension == "json" && path.starts_with("Scenes") {
+                                state.open_scene(root.join(path));
+                            }
+                        }
+                    });
+                    if (index + 1) % columns == 0 {
+                        ui.end_row();
                     }
                 }
             });
-        }
     });
     // Preserve the actual press/release positions even when a fast drag spans
     // one rendered frame. Picking uses the final cursor position; assets must
@@ -287,6 +404,6 @@ pub fn show(state: &mut EditorState, ui: &mut egui::Ui) {
     if ui.input(|input| input.key_pressed(egui::Key::Escape)) {
         browser.drag = None;
     }
-    ui.weak("Duplo clique abre pastas e cenas. Arraste GLB/glTF para a aba Scene.");
+    ui.weak("Duplo clique abre pastas e cenas. Arraste modelos ou prefabs para Scene.");
     state.asset_browser = browser;
 }

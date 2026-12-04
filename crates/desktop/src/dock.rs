@@ -11,7 +11,7 @@ fn layout() -> DockState<String> {
         .split_right(center, 0.75, vec!["Inspetor".into()]);
     d.main_surface_mut().split_below(
         center,
-        0.76,
+        0.70,
         vec![
             "Biblioteca".into(),
             "Console".into(),
@@ -218,6 +218,16 @@ impl TabViewer for Viewer<'_> {
                         Color32::WHITE,
                     );
                 }
+                if !state.game_view
+                    && let Some(texture) = state.viewport_overlay_texture
+                {
+                    p.image(
+                        texture,
+                        rect,
+                        egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1., 1.)),
+                        Color32::from_white_alpha(76),
+                    );
+                }
                 p.text(
                     rect.left_top() + egui::vec2(15., 15.),
                     egui::Align2::LEFT_TOP,
@@ -248,6 +258,17 @@ impl TabViewer for Viewer<'_> {
                 ui.horizontal(|ui| {
                     ui.strong("Cena");
                     ui.menu_button("+ Criar", |ui| {
+                        ui.weak("Para NPCs, prefira uma base Living ou um prefab.");
+                        if ui.button("Living / NPC").clicked() {
+                            state.checkpoint();
+                            let object = tdark_core::scene::SceneEntity::living();
+                            state.selected = Some(object.id);
+                            state.active_scene_mut().entities.push(object);
+                            state.inspector_tab = 0;
+                            state.sequence += 1;
+                            state.send_edit();
+                            ui.close();
+                        }
                         ui.menu_button("Primitiva", |ui| {
                             for k in tdark_core::scene::Primitive::ALL {
                                 if ui.button(k.label()).clicked() {

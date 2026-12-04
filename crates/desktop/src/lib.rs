@@ -9,7 +9,11 @@ pub mod importer;
 mod projects;
 mod render_probe;
 mod rig;
+mod selection;
+mod skinning;
+mod sockets;
 mod state;
+mod thumbnails;
 mod ui;
 mod view;
 use bevy::{
@@ -86,6 +90,23 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
             }
         }
     };
+    // Resolve relative to the executable, not to whichever directory launched it.
+    let mut wgpu_settings = WgpuSettings {
+        backends: Some(backends),
+        ..default()
+    };
+    #[cfg(windows)]
+    if let Some(dxc) = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(|parent| parent.join("dxcompiler.dll")))
+        .filter(|path| path.is_file())
+    {
+        wgpu_settings.dx12_shader_compiler = bevy::render::settings::Dx12Compiler::DynamicDxc {
+            dxc_path: dxc.to_string_lossy().into_owned(),
+        };
+    }
+    wgpu_settings.features |= bevy::render::render_resource::WgpuFeatures::POLYGON_MODE_LINE
+        | bevy::render::render_resource::WgpuFeatures::IMMEDIATES;
     #[cfg(any(target_os = "windows", target_os = "linux"))]
     {
         let mut settings =
@@ -122,6 +143,7 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         .init_resource::<graphics::GraphicsStatus>()
         .init_resource::<graphics::AppliedGraphics>()
         .init_resource::<render_probe::ReflectionProbe>()
+        .init_resource::<render_probe::EditorReview>()
         .insert_resource(ClearColor(Color::srgb(0.28, 0.39, 0.53)))
         .add_plugins(
             DefaultPlugins
@@ -135,13 +157,11 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
                 })
                 .set(AssetPlugin {
                     file_path: assets.to_string_lossy().to_string(),
+                    watch_for_changes_override: Some(!runtime),
                     ..default()
                 })
                 .set(RenderPlugin {
-                    render_creation: RenderCreation::Automatic(Box::new(WgpuSettings {
-                        backends: Some(backends),
-                        ..default()
-                    })),
+                    render_creation: RenderCreation::Automatic(Box::new(wgpu_settings)),
                     ..default()
                 }),
         )
@@ -165,6 +185,7 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
                 graphics::apply,
                 environment::update_auto_exposure,
                 render_probe::capture_reflections,
+                render_probe::capture_editor_review,
                 view::gizmos,
                 view::animation_pause,
                 view::audio_mixer,
@@ -172,6 +193,18 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
             )
                 .chain(),
         );
+    app.add_systems(Update, projects::report_asset_errors);
+    app.add_systems(
+        PostUpdate,
+        sockets::update
+            .after(bevy::app::AnimationSystems)
+            .before(bevy::transform::TransformSystems::Propagate),
+    );
+    app.add_systems(
+        PostUpdate,
+        skinning::update.after(bevy::transform::TransformSystems::Propagate),
+    );
     graphics::configure_diagnostics(&mut app);
+    selection::install(&mut app);
     app.run();
 }

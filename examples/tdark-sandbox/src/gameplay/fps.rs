@@ -174,11 +174,20 @@ impl FpsState {
                     );
                     let distance = hit.as_ref().map(|h| h.distance).unwrap_or(70.);
                     if let Some(hit) = hit {
-                        let damaged = scene
-                            .invoke::<Living, _>(hit.entity, |living| {
-                                let alive = living.health > 0.;
-                                living.health = (living.health - damage).max(0.);
-                                alive
+                        let victim = if scene.component::<Living>(hit.entity).is_some() {
+                            Some(hit.entity)
+                        } else {
+                            scene
+                                .parent_component::<Living>(hit.entity)
+                                .map(|(id, _)| id)
+                        };
+                        let damaged = victim
+                            .and_then(|id| {
+                                scene.invoke::<Living, _>(id, |living| {
+                                    let alive = living.health > 0.;
+                                    living.health = (living.health - damage).max(0.);
+                                    alive
+                                })
                             })
                             .unwrap_or(false);
                         if damaged {

@@ -5,5 +5,6 @@
   "triangles_reported": 159638,
   "license": "See LICENSE.txt; MakeHuman CC0 data and CMU motion conditions",
   "sha256": "74bfccf20491684f90f767317882f8c94dc250ec70e6686971314ee35c8e38ad",
-  "status": "Candidate inspected in Blender; hand/weapon integration and native review pending"
+  "status": "Living-based world character prefab added; native pose, reflection and instancing review in progress",
+  "derivative": "Soldier-optimized.glb; lossless per-material vertex compaction, report in Soldier-optimized.compaction.json"
 }

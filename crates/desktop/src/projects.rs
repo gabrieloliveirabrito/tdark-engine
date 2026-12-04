@@ -184,6 +184,12 @@ pub fn recent() -> Vec<RecentProject> {
         .unwrap_or_default()
         .recent
 }
+fn forget(directory: &Path) -> Result<(), String> {
+    let mut items = recent();
+    items.retain(|item| item.directory != directory);
+    io::atomic_write(&preferences_file(), &Preferences { recent: items })
+        .map_err(|error| error.to_string())
+}
 pub fn remember(directory: &Path, name: &str) {
     let mut items = recent();
     items.retain(|item| item.directory != directory);
@@ -397,6 +403,22 @@ pub fn poll_build(state: &mut EditorState) {
         Err(error) => state.log(error.to_string()),
     }
 }
+pub fn report_asset_errors(
+    mut state: bevy::prelude::ResMut<EditorState>,
+    mut failures: bevy::prelude::MessageReader<bevy::asset::UntypedAssetLoadFailedEvent>,
+) {
+    for failure in failures.read() {
+        state.log(format!(
+            "Asset não carregado: {}\n{}",
+            failure.path, failure.error
+        ));
+        if let Some(dock) = &mut state.dock
+            && let Some(path) = dock.find_tab(&"Console".to_owned())
+        {
+            let _ = dock.set_active_tab(path);
+        }
+    }
+}
 pub fn show(state: &mut EditorState, ctx: &mut egui::Context) {
     crate::ui::theme(ctx);
     let mut root = crate::ui::root_ui(ctx);
@@ -435,6 +457,9 @@ pub fn show(state: &mut EditorState, ctx: &mut egui::Context) {
                 if items.is_empty() {
                     ui.weak("Seus projetos aparecerão aqui depois de criados ou abertos.");
                 }
+                egui::ScrollArea::vertical()
+                    .max_height((ui.available_height() - 75.).max(180.))
+                    .show(ui, |ui| {
                 for item in items {
                     ui.add_space(8.);
                     egui::Frame::group(ui.style())
@@ -443,8 +468,12 @@ pub fn show(state: &mut EditorState, ctx: &mut egui::Context) {
                             ui.set_min_width(ui.available_width().min(800.));
                             ui.horizontal(|ui| {
                                 ui.vertical(|ui| {
+                                    ui.set_max_width((ui.available_width() - 240.).max(180.));
                                     ui.strong(&item.name);
-                                    ui.weak(item.directory.display().to_string());
+                                    ui.add(egui::Label::new(RichText::new(item.directory.display().to_string()).weak()).truncate());
+                                    if !item.directory.join("project.json").is_file() {
+                                        ui.colored_label(egui::Color32::LIGHT_RED, "Projeto não encontrado");
+                                    }
                                 });
                                 if ui
                                     .add_enabled(
@@ -455,9 +484,20 @@ pub fn show(state: &mut EditorState, ctx: &mut egui::Context) {
                                 {
                                     open(state, item.directory.clone());
                                 }
+                                if ui.button("Remover da lista")
+                                    .on_hover_text("Remove somente o atalho dos recentes; mantém os arquivos no disco.")
+                                    .clicked()
+                                {
+                                    if let Err(error) = forget(&item.directory) {
+                                        state.log(format!("Não foi possível atualizar os recentes: {error}"));
+                                    } else {
+                                        state.status = "Projeto removido dos recentes".into();
+                                    }
+                                }
                             });
                         });
                 }
+                });
                 ui.add_space(30.);
                 ui.weak("Rust · Vulkan / Metal · projetos e código separados da engine");
                 ui.label(&state.status);

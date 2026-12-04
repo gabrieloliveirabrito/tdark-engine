@@ -12,6 +12,7 @@ pub mod math;
 pub mod navigation;
 pub mod physics;
 pub mod plugin;
+pub mod prefab;
 pub mod scene;
 pub mod settings;
 pub mod simulation;

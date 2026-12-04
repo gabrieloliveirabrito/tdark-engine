@@ -48,8 +48,9 @@ pub(crate) struct AnimationToPlay {
 #[derive(Resource, Default)]
 pub struct RenderCache {
     editor_target: Option<Handle<Image>>,
+    overlay_target: Option<Handle<Image>>,
     meshes: HashMap<(Primitive, u32), Handle<Mesh>>,
-    objects: HashMap<u64, (Entity, String)>,
+    pub(crate) objects: HashMap<u64, (Entity, String)>,
     terrain: TerrainBake,
     terrain_entities: BTreeMap<TileId, (Entity, u64)>,
     terrain_material: Option<Handle<StandardMaterial>>,
@@ -100,7 +101,7 @@ pub fn setup(
         Camera3d::default(),
         Camera {
             is_active: !state.launcher,
-            order: if editor_target.is_some() { -1 } else { 0 },
+            order: if editor_target.is_some() { -2 } else { 0 },
             ..default()
         },
         bevy::camera::Hdr,
@@ -118,6 +119,28 @@ pub fn setup(
     ));
     if let Some(target) = editor_target {
         camera.insert(RenderTarget::Image(target.into()));
+        let overlay = images.add(Image::new_target_texture(
+            1280,
+            720,
+            bevy::render::render_resource::TextureFormat::Bgra8UnormSrgb,
+            None,
+        ));
+        state.viewport_overlay_texture =
+            Some(textures.add_image(EguiTextureHandle::Strong(overlay.clone())));
+        cache.overlay_target = Some(overlay.clone());
+        commands.spawn((
+            Camera3d::default(),
+            Camera {
+                order: -1,
+                clear_color: ClearColorConfig::Custom(Color::NONE),
+                ..default()
+            },
+            RenderTarget::Image(overlay.into()),
+            crate::selection::SelectionCamera,
+            RenderLayers::layer(crate::selection::LAYER),
+            bevy::render::view::Msaa::Off,
+            Transform::default(),
+        ));
     }
     commands.spawn((
         Camera2d,
@@ -170,16 +193,21 @@ pub fn interface(
     }
     let rect = state.viewport;
     let scale = window.scale_factor();
-    if rect.is_positive()
-        && let Some(mut image) = cache.editor_target.as_ref().and_then(|h| images.get_mut(h))
-    {
+    if rect.is_positive() {
         let size = bevy::render::render_resource::Extent3d {
             width: (rect.width() * scale).max(1.) as u32,
             height: (rect.height() * scale).max(1.) as u32,
             depth_or_array_layers: 1,
         };
-        if image.texture_descriptor.size != size {
-            image.resize(size);
+        for handle in [cache.editor_target.as_ref(), cache.overlay_target.as_ref()]
+            .into_iter()
+            .flatten()
+        {
+            if let Some(mut image) = images.get_mut(handle)
+                && image.texture_descriptor.size != size
+            {
+                image.resize(size);
+            }
         }
     }
     Ok(())
@@ -436,7 +464,10 @@ pub fn sync_scene(
         scene.entities.iter().any(|e| {
             e.enabled
                 && e.mesh.as_ref().is_some_and(|m| {
-                    format!("{:?}:{}:{}", m.color, m.metallic, m.roughness) == *key
+                    format!(
+                        "{:?}:{}:{}:{:?}",
+                        m.color, m.metallic, m.roughness, m.emissive
+                    ) == *key
                 })
         })
     });
@@ -646,7 +677,7 @@ pub fn update(
             .selected
             .and_then(|id| state.active_scene().entity(id))
     {
-        state.focus = e.transform.position;
+        state.focus = state.active_scene().world_position(e.id);
         state.distance = 8.;
     }
     if action_pressed(&keys, &state, "ToggleCameraPerspective") {
@@ -1065,14 +1096,16 @@ pub fn gizmos(state: Res<EditorState>, cache: Res<RenderCache>, mut gizmos: Gizm
         .and_then(|id| state.active_scene().entity(id))
     {
         let p = state.render_matrix(e.id).transform_point3(Vec3::ZERO);
-        gizmos.primitive_3d(
-            &Cuboid::from_size(e.dimensions() * 1.03),
-            Isometry3d::new(
-                p,
-                state.render_matrix(e.id).to_scale_rotation_translation().1,
-            ),
-            color,
-        );
+        if e.mesh.is_some() && e.gltf_asset.is_none() {
+            gizmos.primitive_3d(
+                &Cuboid::from_size(e.dimensions() * 1.03),
+                Isometry3d::new(
+                    p,
+                    state.render_matrix(e.id).to_scale_rotation_translation().1,
+                ),
+                color,
+            );
+        }
         gizmos.arrow(p, p + Vec3::X * 2., Color::srgb(0.9, 0.3, 0.3));
         gizmos.arrow(p, p + Vec3::Y * 2., Color::srgb(0.3, 0.9, 0.4));
         gizmos.arrow(p, p + Vec3::Z * 2., Color::srgb(0.3, 0.5, 0.95));
@@ -1140,9 +1173,7 @@ pub fn animation_pause(
                     playback.phase(offset)
                 })
             })
-            .unwrap_or_else(|| {
-                (state.elapsed * animator.speed).rem_euclid(animator.duration_seconds)
-            });
+            .unwrap_or(0.);
         for entity in std::iter::once(root).chain(children.iter_descendants(root)) {
             if let Ok(mut player) = players.get_mut(entity)
                 && let Some(active) = player.animation_mut(graph.index)
@@ -1224,6 +1255,22 @@ pub fn apply_asset_drop(
                 };
                 ray.origin + *ray.direction * distance.clamp(0., 1000.)
             });
+        if relative.to_string_lossy().ends_with(".prefab.json") {
+            let prefab: tdark_core::prefab::Prefab =
+                io::read(&source).map_err(|error| error.to_string())?;
+            state.checkpoint();
+            let id = prefab.instantiate(
+                state.active_scene_mut(),
+                position,
+                &relative.to_string_lossy(),
+            )?;
+            state.selected = Some(id);
+            state.inspector_tab = 0;
+            state.sequence += 1;
+            state.send_edit();
+            state.log("Prefab inserido com hierarquia e referências próprias");
+            return Ok(());
+        }
         let mut entity = tdark_core::scene::SceneEntity::primitive(Primitive::Cube, position);
         entity.name = relative
             .file_stem()

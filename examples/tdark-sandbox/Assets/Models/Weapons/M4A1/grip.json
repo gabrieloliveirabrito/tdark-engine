@@ -1,0 +1,10 @@
+{
+  "source": "M4A1.glb",
+  "anchor_blender_metres": [
+    -0.0007585657294839621,
+    -0.03208843246102333,
+    -0.0660521388053894
+  ],
+  "rotation_y_gltf_degrees": 180,
+  "modifications": "Grip-centred transform variant only. Original mesh and PBR maps preserved."
+}

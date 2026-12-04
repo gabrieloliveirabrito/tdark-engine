@@ -2,8 +2,22 @@
   "schema": 1,
   "updated": "2026-12-04",
   "entries": [
-    {"name": "Quaternius Universal Base Characters", "source": "https://quaternius.com/packs/universalbasecharacters.html", "license": "CC0-1.0", "license_url": "https://quaternius.com/faq.html", "account_required": false, "bundled": false},
-    {"name": "Kenney Animated Characters Protagonists", "source": "https://kenney.nl/assets/animated-characters-protagonists", "license": "CC0-1.0", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/", "account_required": false, "bundled": true},
+    {
+      "name": "Quaternius Universal Base Characters",
+      "source": "https://quaternius.com/packs/universalbasecharacters.html",
+      "license": "CC0-1.0",
+      "license_url": "https://quaternius.com/faq.html",
+      "account_required": false,
+      "bundled": false
+    },
+    {
+      "name": "Kenney Animated Characters Protagonists",
+      "source": "https://kenney.nl/assets/animated-characters-protagonists",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "account_required": false,
+      "bundled": true
+    },
     {
       "name": "Poly Haven · Bolt Action Rifle 7.62",
       "source": "https://polyhaven.com/a/bolt_action_rifle_7_62",
@@ -25,6 +39,22 @@
       "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/FlightHelmet",
       "license": "CC0-1.0",
       "license_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "account_required": false,
+      "bundled": true
+    },
+    {
+      "name": "M4A1 / PBR semi-automatic rifle",
+      "source": "https://opengameart.org/content/m4a1-assault-rifle",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "account_required": false,
+      "bundled": true
+    },
+    {
+      "name": "Armed Soldier / high-detail humanoid",
+      "source": "https://github.com/olatunde85/3d-gen",
+      "license": "CC0 data + CMU motion terms",
+      "license_url": "https://ara3dgen.com/docs/cli/",
       "account_required": false,
       "bundled": true
     }

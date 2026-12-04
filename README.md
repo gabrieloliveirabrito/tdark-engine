@@ -6,7 +6,9 @@ A amostra de personagem Kenney tem licença **CC0**, preservada junto do asset.
 
 Esta é a implementação inicial executável. A cobertura exata e os itens restantes do plano estão em [docs/STATUS.md](docs/STATUS.md). O [plano original](docs/PLAN.md) foi preservado.
 
-Guia em portugu?s: [GUIA](docs/GUIA.md). Pedido consolidado: [PEDIDO](docs/PEDIDO.md). API dos componentes: [API-DO-JOGO](docs/API-DO-JOGO.md).
+Guia em português: [GUIA](docs/GUIA.md). Pedido consolidado: [PEDIDO](docs/PEDIDO.md).
+API dos componentes: [API-DO-JOGO](docs/API-DO-JOGO.md).
+Objetos reutilizáveis e personagem armado: [Prefabs e personagens](docs/PREFABS-E-PERSONAGENS.md).
 
 ## Executar
 
@@ -17,6 +19,13 @@ cargo build --workspace --bins --locked
 target/debug/tdark-editor
 python scripts/dev.py
 ```
+
+Para DirectX 12 no Windows, prepare o compilador de shaders junto do executável:
+`python scripts/setup_dxc.py --destination target/debug` (use `target/release`
+para Release). O script verifica o SHA256 do pacote Microsoft e preserva as
+licenças. A integração atual detecta DLSS/FSR em DX12, mas Solari RT/Path Tracing
+ainda exige uma capacidade de arrays de buffers disponível apenas no caminho
+Vulkan usado aqui. Detalhes e evidências estão em [STATUS](docs/STATUS.md).
 
 Sem argumentos, o editor abre a tela de criação e projetos recentes. O exemplo é um projeto Cargo independente em `examples/tdark-sandbox`; contém o código de Monster, Ally e Door, cenas e assets. Para abri-lo:
 

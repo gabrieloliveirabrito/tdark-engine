@@ -1,0 +1,697 @@
+{
+  "outcome": "Capturas gravadas; avaliação visual pendente",
+  "scene": "D:\\Projetos\\Hobby\\tdark-engine\\examples\\tdark-sandbox\\Assets\\Scenes\\humanoid-reflections.json",
+  "visual_assessment": "Pendente de inspeção das imagens; não é aprovação automática de reflexos",
+  "observations": [
+    {
+      "label": "reflections-raster",
+      "file": "docs/captures/selection-denoise-v1\\01-reflections-raster.png",
+      "renderer": {
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "Vulkan",
+        "fsr_available": true,
+        "dlss_available": true,
+        "dlss_frame_generation_available": false,
+        "ray_tracing_available": true,
+        "ray_tracing_missing_features": "",
+        "upscaling_requested": "Desligada",
+        "frame_generation_requested": "Desligada",
+        "ray_tracing_active": "Desligado",
+        "frames_rendered": 0,
+        "frames_generated": 0,
+        "fps_rendered": null,
+        "fps_presented": null,
+        "note": "",
+        "auto_exposure_active": false,
+        "gpu_pass_ms": [
+          [
+            "render/auxiliary_views",
+            0.0013734819051853695
+          ],
+          [
+            "render/bin_unpacking",
+            0.04186929018297361
+          ],
+          [
+            "render/clustering",
+            0.06099402738633493
+          ],
+          [
+            "render/copy_deferred_lighting_id",
+            0.016156430843363812
+          ],
+          [
+            "render/deferred_lighting",
+            0.0023904550295510978
+          ],
+          [
+            "render/early deferred prepass",
+            0.0022519415294490947
+          ],
+          [
+            "render/early prepass",
+            0.01940419062008687
+          ],
+          [
+            "render/early_mesh_preprocessing",
+            0.02164970957783956
+          ],
+          [
+            "render/lightprobe_copy",
+            0.060966460029759806
+          ],
+          [
+            "render/lightprobe_downsampling_first_pass",
+            0.014213330489726096
+          ],
+          [
+            "render/lightprobe_downsampling_second_pass",
+            0.06174663399196071
+          ],
+          [
+            "render/lightprobe_irradiance_map",
+            0.5476693711400312
+          ],
+          [
+            "render/lightprobe_radiance_map",
+            0.21729624435089315
+          ],
+          [
+            "render/main_opaque_pass_2d",
+            0.002102346088013803
+          ],
+          [
+            "render/main_opaque_pass_3d",
+            0.2445561576019032
+          ],
+          [
+            "render/per_view_shadow_pass",
+            14.298064067017505
+          ],
+          [
+            "render/setup_tlas_instances",
+            0.006355120992682644
+          ],
+          [
+            "render/tlas_build",
+            0.04230948783681443
+          ],
+          [
+            "render/tonemapping",
+            0.025021895987803303
+          ],
+          [
+            "render/uniform_allocation",
+            0.054427163363050084
+          ],
+          [
+            "render/upscaling",
+            0.008230959257125532
+          ]
+        ],
+        "ray_reconstruction_available": true,
+        "denoising_active": false,
+        "reconstruction_active": "Nenhum passe DLSS medido neste momento",
+        "mesh_entities": 56,
+        "visible_mesh_entities": 56,
+        "raytracing_mesh_entities": 0,
+        "camera_position": [
+          0.0,
+          1.649999976158142,
+          4.0
+        ],
+        "pipeline_health": {
+          "ready": 103,
+          "pending": 0,
+          "errors": []
+        }
+      },
+      "offscreen_objects_enabled": [
+        [
+          "FORA DA CÂMERA / marcador vermelho",
+          true
+        ],
+        [
+          "FORA DA CÂMERA / Armed Soldier",
+          true
+        ]
+      ]
+    },
+    {
+      "label": "reflections-realtime",
+      "file": "docs/captures/selection-denoise-v1\\02-reflections-realtime.png",
+      "renderer": {
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "Vulkan",
+        "fsr_available": true,
+        "dlss_available": true,
+        "dlss_frame_generation_available": false,
+        "ray_tracing_available": true,
+        "ray_tracing_missing_features": "",
+        "upscaling_requested": "Desligada",
+        "frame_generation_requested": "Desligada",
+        "ray_tracing_active": "Realtime",
+        "frames_rendered": 0,
+        "frames_generated": 0,
+        "fps_rendered": null,
+        "fps_presented": null,
+        "note": "",
+        "auto_exposure_active": false,
+        "gpu_pass_ms": [
+          [
+            "render/auxiliary_views",
+            0.001575755834139663
+          ],
+          [
+            "render/bin_unpacking",
+            0.01017393070036078
+          ],
+          [
+            "render/clustering",
+            0.06860178852906886
+          ],
+          [
+            "render/copy_deferred_lighting_id",
+            0.01606301397060026
+          ],
+          [
+            "render/early deferred prepass",
+            0.04749689950116943
+          ],
+          [
+            "render/early prepass",
+            0.008195865551201506
+          ],
+          [
+            "render/early_mesh_preprocessing",
+            0.011834914353504805
+          ],
+          [
+            "render/lightprobe_copy",
+            0.01145843272214457
+          ],
+          [
+            "render/lightprobe_downsampling_first_pass",
+            0.012735513633959408
+          ],
+          [
+            "render/lightprobe_downsampling_second_pass",
+            0.010244416265233763
+          ],
+          [
+            "render/lightprobe_irradiance_map",
+            0.3883496173413551
+          ],
+          [
+            "render/lightprobe_radiance_map",
+            0.18659024140568897
+          ],
+          [
+            "render/main_opaque_pass_2d",
+            0.0021196947027718794
+          ],
+          [
+            "render/main_opaque_pass_3d",
+            0.002197654004550566
+          ],
+          [
+            "render/per_view_shadow_pass",
+            0.0008736316183609891
+          ],
+          [
+            "render/setup_tlas_instances",
+            0.006312760174366975
+          ],
+          [
+            "render/solari_lighting/lighting",
+            1.654776451473399
+          ],
+          [
+            "render/solari_lighting/presample_light_tiles",
+            0.04092471602551603
+          ],
+          [
+            "render/solari_lighting/world_cache",
+            0.24441918659376613
+          ],
+          [
+            "render/tlas_build",
+            0.09194865595118637
+          ],
+          [
+            "render/tonemapping",
+            0.0672189990323075
+          ],
+          [
+            "render/uniform_allocation",
+            0.010578363111241253
+          ],
+          [
+            "render/upscaling",
+            0.008637285523460866
+          ]
+        ],
+        "ray_reconstruction_available": true,
+        "denoising_active": false,
+        "reconstruction_active": "Nenhum passe DLSS medido neste momento",
+        "mesh_entities": 56,
+        "visible_mesh_entities": 16,
+        "raytracing_mesh_entities": 56,
+        "camera_position": [
+          0.0,
+          1.649999976158142,
+          4.0
+        ],
+        "pipeline_health": {
+          "ready": 104,
+          "pending": 0,
+          "errors": []
+        }
+      },
+      "offscreen_objects_enabled": [
+        [
+          "FORA DA CÂMERA / marcador vermelho",
+          true
+        ],
+        [
+          "FORA DA CÂMERA / Armed Soldier",
+          true
+        ]
+      ]
+    },
+    {
+      "label": "reflections-ray-reconstruction",
+      "file": "docs/captures/selection-denoise-v1\\03-reflections-ray-reconstruction.png",
+      "renderer": {
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "Vulkan",
+        "fsr_available": true,
+        "dlss_available": true,
+        "dlss_frame_generation_available": false,
+        "ray_tracing_available": true,
+        "ray_tracing_missing_features": "",
+        "upscaling_requested": "DLSS Ray Reconstruction · NativeAa",
+        "frame_generation_requested": "Desligada",
+        "ray_tracing_active": "Realtime",
+        "frames_rendered": 0,
+        "frames_generated": 0,
+        "fps_rendered": null,
+        "fps_presented": null,
+        "note": "",
+        "auto_exposure_active": false,
+        "gpu_pass_ms": [
+          [
+            "render/auxiliary_views",
+            0.0023825572709343054
+          ],
+          [
+            "render/bin_unpacking",
+            0.011424473358326876
+          ],
+          [
+            "render/clustering",
+            0.06937690718417615
+          ],
+          [
+            "render/copy_deferred_lighting_id",
+            0.03158334845062965
+          ],
+          [
+            "render/dlss_ray_reconstruction",
+            4.59402381888275
+          ],
+          [
+            "render/early deferred prepass",
+            0.06541697575301991
+          ],
+          [
+            "render/early prepass",
+            0.009029707465773975
+          ],
+          [
+            "render/early_mesh_preprocessing",
+            0.01229289500313014
+          ],
+          [
+            "render/lightprobe_copy",
+            0.022492491597487056
+          ],
+          [
+            "render/lightprobe_downsampling_first_pass",
+            0.013663572364215098
+          ],
+          [
+            "render/lightprobe_downsampling_second_pass",
+            0.022987392361086195
+          ],
+          [
+            "render/lightprobe_irradiance_map",
+            0.5662949608817945
+          ],
+          [
+            "render/lightprobe_radiance_map",
+            0.21697649802869204
+          ],
+          [
+            "render/main_opaque_pass_2d",
+            0.0021893785381438156
+          ],
+          [
+            "render/main_opaque_pass_3d",
+            0.0021661055228726998
+          ],
+          [
+            "render/per_view_shadow_pass",
+            0.001106387886606286
+          ],
+          [
+            "render/setup_tlas_instances",
+            0.008678162831147309
+          ],
+          [
+            "render/solari_lighting/lighting",
+            1.8950861067217075
+          ],
+          [
+            "render/solari_lighting/presample_light_tiles",
+            0.04360508810517807
+          ],
+          [
+            "render/solari_lighting/world_cache",
+            0.24868898538225365
+          ],
+          [
+            "render/tlas_build",
+            0.1037760383014923
+          ],
+          [
+            "render/tonemapping",
+            0.02789257247101196
+          ],
+          [
+            "render/uniform_allocation",
+            0.011305782798994322
+          ],
+          [
+            "render/upscaling",
+            0.010663842319994649
+          ]
+        ],
+        "ray_reconstruction_available": true,
+        "denoising_active": true,
+        "reconstruction_active": "DLSS Ray Reconstruction · passe GPU observado",
+        "mesh_entities": 56,
+        "visible_mesh_entities": 16,
+        "raytracing_mesh_entities": 56,
+        "camera_position": [
+          0.0,
+          1.649999976158142,
+          4.0
+        ],
+        "pipeline_health": {
+          "ready": 104,
+          "pending": 0,
+          "errors": []
+        }
+      },
+      "offscreen_objects_enabled": [
+        [
+          "FORA DA CÂMERA / marcador vermelho",
+          true
+        ],
+        [
+          "FORA DA CÂMERA / Armed Soldier",
+          true
+        ]
+      ]
+    },
+    {
+      "label": "reflections-reference",
+      "file": "docs/captures/selection-denoise-v1\\04-reflections-reference.png",
+      "renderer": {
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "Vulkan",
+        "fsr_available": true,
+        "dlss_available": true,
+        "dlss_frame_generation_available": false,
+        "ray_tracing_available": true,
+        "ray_tracing_missing_features": "",
+        "upscaling_requested": "Desligada",
+        "frame_generation_requested": "Desligada",
+        "ray_tracing_active": "Reference",
+        "frames_rendered": 0,
+        "frames_generated": 0,
+        "fps_rendered": null,
+        "fps_presented": null,
+        "note": "",
+        "auto_exposure_active": false,
+        "gpu_pass_ms": [
+          [
+            "render/auxiliary_views",
+            0.0011690116595390822
+          ],
+          [
+            "render/bin_unpacking",
+            0.010313261502388944
+          ],
+          [
+            "render/clustering",
+            0.06966194926895333
+          ],
+          [
+            "render/copy_deferred_lighting_id",
+            0.016248175542310683
+          ],
+          [
+            "render/deferred_lighting",
+            0.11890525769423961
+          ],
+          [
+            "render/early deferred prepass",
+            0.047075001935676986
+          ],
+          [
+            "render/early prepass",
+            0.008160774075656687
+          ],
+          [
+            "render/early_mesh_preprocessing",
+            0.01160676170069761
+          ],
+          [
+            "render/lightprobe_copy",
+            0.011017623609759001
+          ],
+          [
+            "render/lightprobe_downsampling_first_pass",
+            0.01256539354897375
+          ],
+          [
+            "render/lightprobe_downsampling_second_pass",
+            0.010302918115953219
+          ],
+          [
+            "render/lightprobe_irradiance_map",
+            0.3763964833929275
+          ],
+          [
+            "render/lightprobe_radiance_map",
+            0.1853677824970484
+          ],
+          [
+            "render/main_opaque_pass_2d",
+            0.0022575685583833137
+          ],
+          [
+            "render/main_opaque_pass_3d",
+            0.0020712589692004372
+          ],
+          [
+            "render/per_view_shadow_pass",
+            0.000991779259058394
+          ],
+          [
+            "render/setup_tlas_instances",
+            0.006746463904479851
+          ],
+          [
+            "render/tlas_build",
+            0.09219587621359615
+          ],
+          [
+            "render/tonemapping",
+            0.026148350148607037
+          ],
+          [
+            "render/uniform_allocation",
+            0.010755441708344719
+          ],
+          [
+            "render/upscaling",
+            0.008403109158653214
+          ]
+        ],
+        "ray_reconstruction_available": true,
+        "denoising_active": false,
+        "reconstruction_active": "Nenhum passe DLSS medido neste momento",
+        "mesh_entities": 56,
+        "visible_mesh_entities": 16,
+        "raytracing_mesh_entities": 56,
+        "camera_position": [
+          0.0,
+          1.649999976158142,
+          4.0
+        ],
+        "pipeline_health": {
+          "ready": 104,
+          "pending": 0,
+          "errors": []
+        }
+      },
+      "offscreen_objects_enabled": [
+        [
+          "FORA DA CÂMERA / marcador vermelho",
+          true
+        ],
+        [
+          "FORA DA CÂMERA / Armed Soldier",
+          true
+        ]
+      ]
+    },
+    {
+      "label": "reflections-no-objects",
+      "file": "docs/captures/selection-denoise-v1\\05-reflections-no-objects.png",
+      "renderer": {
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "Vulkan",
+        "fsr_available": true,
+        "dlss_available": true,
+        "dlss_frame_generation_available": false,
+        "ray_tracing_available": true,
+        "ray_tracing_missing_features": "",
+        "upscaling_requested": "Desligada",
+        "frame_generation_requested": "Desligada",
+        "ray_tracing_active": "Reference",
+        "frames_rendered": 0,
+        "frames_generated": 0,
+        "fps_rendered": null,
+        "fps_presented": null,
+        "note": "",
+        "auto_exposure_active": false,
+        "gpu_pass_ms": [
+          [
+            "render/auxiliary_views",
+            0.0013207004106630782
+          ],
+          [
+            "render/bin_unpacking",
+            0.010812665383971817
+          ],
+          [
+            "render/clustering",
+            0.060457993588495955
+          ],
+          [
+            "render/copy_deferred_lighting_id",
+            0.01620233502675078
+          ],
+          [
+            "render/deferred_lighting",
+            0.11764173078858763
+          ],
+          [
+            "render/early deferred prepass",
+            0.04709623477162202
+          ],
+          [
+            "render/early prepass",
+            0.008183348143388633
+          ],
+          [
+            "render/early_mesh_preprocessing",
+            0.011608352663177151
+          ],
+          [
+            "render/lightprobe_copy",
+            0.011374781910563462
+          ],
+          [
+            "render/lightprobe_downsampling_first_pass",
+            0.012970293868123046
+          ],
+          [
+            "render/lightprobe_downsampling_second_pass",
+            0.01031335909242451
+          ],
+          [
+            "render/lightprobe_irradiance_map",
+            0.37041373626250335
+          ],
+          [
+            "render/lightprobe_radiance_map",
+            0.18282904033167383
+          ],
+          [
+            "render/main_opaque_pass_2d",
+            0.0022745873684762302
+          ],
+          [
+            "render/main_opaque_pass_3d",
+            0.002048000197742519
+          ],
+          [
+            "render/per_view_shadow_pass",
+            0.000894647103065535
+          ],
+          [
+            "render/setup_tlas_instances",
+            0.0066071702667549565
+          ],
+          [
+            "render/tlas_build",
+            0.049777662218193644
+          ],
+          [
+            "render/tonemapping",
+            0.02567654343573588
+          ],
+          [
+            "render/uniform_allocation",
+            0.018696418671811415
+          ],
+          [
+            "render/upscaling",
+            0.01231294088492606
+          ]
+        ],
+        "ray_reconstruction_available": true,
+        "denoising_active": false,
+        "reconstruction_active": "Nenhum passe DLSS medido neste momento",
+        "mesh_entities": 22,
+        "visible_mesh_entities": 16,
+        "raytracing_mesh_entities": 22,
+        "camera_position": [
+          0.0,
+          1.649999976158142,
+          4.0
+        ],
+        "pipeline_health": {
+          "ready": 104,
+          "pending": 0,
+          "errors": []
+        }
+      },
+      "offscreen_objects_enabled": [
+        [
+          "FORA DA CÂMERA / marcador vermelho",
+          false
+        ],
+        [
+          "FORA DA CÂMERA / Armed Soldier",
+          false
+        ]
+      ]
+    }
+  ]
+}

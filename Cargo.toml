@@ -1,10 +1,11 @@
 [workspace]
 members = ["crates/core", "crates/derive", "crates/desktop", "crates/services"]
-exclude = ["vendor/bevy_render", "examples/tdark-sandbox"]
+exclude = ["vendor/bevy_render", "vendor/bevy_solari", "examples/tdark-sandbox"]
 resolver = "2"
 
 [patch.crates-io]
 bevy_render = { path = "vendor/bevy_render" }
+bevy_solari = { path = "vendor/bevy_solari" }
 
 [workspace.package]
 version = "0.1.0"

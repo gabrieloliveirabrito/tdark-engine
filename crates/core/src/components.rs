@@ -19,6 +19,7 @@ optional_component!(
     Joint => joint, Animator => animator, Ragdoll => ragdoll, LightingSource => lighting,
     RigidBody => rigid_body, CharacterController => character_controller, PlayerInput => player_input,
     ScreenText => ui_text,
+    BoneSocket => bone_socket,
 );
 impl Component for Transform {
     fn get(entity: &SceneEntity) -> Option<&Self> {

@@ -1,5 +1,45 @@
 # Cobertura do plano
 
+## Seleção, biblioteca e Path Tracing — 4 de dezembro de 2026
+
+A seleção ganhou uma câmera de composição independente da iluminação, com
+aramado da geometria selecionada e dos seus filhos. Os indicadores não entram
+nas estruturas de raios nem dependem do resultado do Path Tracing. A Biblioteca
+usa cartões em grid e identifica prefabs pelo nome da raiz e pela quantidade de
+objetos, mantendo os nomes dos arquivos no tooltip. Modelos e prefabs recebem
+miniaturas rasterizadas na CPU por uma fila em segundo plano, sem reduzir a
+geometria dos arquivos de origem. A prévia é estática, com iluminação simplificada;
+não reproduz animações, efeitos RT ou todos os detalhes de materiais do viewport.
+Recentes ganhou remoção individual do
+atalho, indicação de projeto inexistente e rolagem; não remove pastas do disco.
+
+O Path Tracing de referência passou a quatro caminhos por pixel por quadro e
+ganhou filtragem espacial opcional de exibição. Normal, distância, albedo e
+luminância guiam o filtro; espelhos propagam os guias até o objeto refletido.
+A acumulação de radiância permanece sem filtragem. A comparação nativa em
+`captures/path-denoise-v2` inclui imagens com e sem filtro, câmera fixa,
+controle negativo e zero erros de pipeline. O filtro diminui ruído, com custo
+de GPU e possível suavização residual; movimento não permite a mesma convergência
+da cena pausada. A primeira tentativa suavizava excessivamente o personagem e
+foi substituída pelo filtro que considera o material refletido.
+
+No DirectX 12, a distribuição passa a localizar DXC junto do executável. O
+preparador `scripts/setup_dxc.py` baixa o release Microsoft fixado, verifica
+SHA256 e preserva licenças. O teste com DXC removeu a falta de
+`EXPERIMENTAL_RAY_QUERY`, mas o wgpu DX12 usado ainda não fornece
+`BUFFER_BINDING_ARRAY`, exigido por Solari. **RT e Path Tracing em DX12 continuam
+indisponíveis**; não foram simulados ou substituídos silenciosamente por Vulkan.
+DLSS e FSR foram detectados no teste DX12 da RTX 4050. DLSS é uma capacidade
+separada de RT; detecção não comprova todos os seus modos. Uma solicitação de
+Path Tracing indisponível também não deve mais bloquear a reconstrução raster.
+
+Foram feitas compilações nativas agrupadas para execução, sem novos testes Rust.
+O protocolo `captures/editor-review-v2` terminou com código zero e comprovou
+aramado em RT/Path Tracing, miniatura de prefab e ausência de erros de pipeline.
+`captures/dx12-launcher-v2` registra a tela de recentes e as capacidades DX12.
+O botão de remoção foi revisado no código e observado na janela; não foi usado
+para apagar entradas reais do histórico do usuário durante a validação.
+
 ## Revisão atual na branch codex
 
 As branches locais `development` e `codex` partem do snapshot `bf28fc2`; `codex`

@@ -1,0 +1,11 @@
+{
+  "source": "Soldier.glb",
+  "source_sha256": "74bfccf20491684f90f767317882f8c94dc250ec70e6686971314ee35c8e38ad",
+  "output": "Soldier-optimized.glb",
+  "output_sha256": "34fd7feb7f333fde222016cf1e2d8d18249b00933c9135eed3528ca506ab7363",
+  "primitive_vertices_before": 1739140,
+  "primitive_vertices_after": 86957,
+  "triangles_preserved": 159638,
+  "animations_preserved": 5,
+  "modification": "Unused vertex rows removed per primitive; no triangle decimation, image changes, bone changes or morph loss."
+}

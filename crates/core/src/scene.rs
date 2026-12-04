@@ -9,7 +9,7 @@ use std::{
 
 pub type EntityId = u64;
 static NEXT: AtomicU64 = AtomicU64::new(1000);
-fn next_id() -> EntityId {
+pub(crate) fn next_id() -> EntityId {
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
@@ -280,6 +280,11 @@ pub struct Joint {
     pub limits: [f32; 2],
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, SceneType)]
+pub struct BoneSocket {
+    pub rig: EntityId,
+    pub bone: String,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, SceneType)]
 pub struct Animator {
     pub asset: String,
     pub clip: usize,
@@ -416,6 +421,9 @@ pub struct SceneEntity {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[component]
     pub ui_text: Option<ScreenText>,
+    #[component]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bone_socket: Option<BoneSocket>,
 }
 impl SceneEntity {
     pub fn primitive(kind: Primitive, position: Vec3) -> Self {
@@ -459,6 +467,7 @@ impl SceneEntity {
             character_controller: None,
             player_input: None,
             ui_text: None,
+            bone_socket: None,
         }
     }
     pub fn living() -> Self {
@@ -845,6 +854,15 @@ impl Scene {
                 && self.entity(source.id).is_none_or(|e| e.animator.is_none())
             {
                 return Err(format!("Referência de Animator inválida: {}", e.name));
+            }
+            if let Some(socket) = &e.bone_socket
+                && (socket.rig == e.id
+                    || socket.bone.trim().is_empty()
+                    || self
+                        .entity(socket.rig)
+                        .is_none_or(|rig| rig.gltf_asset.is_none()))
+            {
+                return Err(format!("BoneSocket inválido: {}", e.name));
             }
             if let Some(a) = &e.audio
                 && (!nonnegative(a.volume)

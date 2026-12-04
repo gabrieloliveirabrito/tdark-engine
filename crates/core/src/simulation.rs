@@ -374,6 +374,7 @@ impl Simulation {
         self.game.receive_input(input);
         self.game
             .before_physics(&mut self.scene, &self.physics, FIXED_DT);
+        self.physics.sync_enabled(&self.scene);
         let player = self
             .scene
             .entities

@@ -18,6 +18,14 @@ destination = root / "dist/packages" / f"tdark-0.1.0-{target_label}"
 symbols_destination = destination.with_name(destination.name + "-symbols")
 build_dir = root / "target" / args.profile if not args.target else root / "target" / args.target / args.profile
 destination.mkdir(parents=True, exist_ok=True)
+if sys.platform == "win32":
+    for name in ["dxcompiler.dll", "dxil.dll"]:
+        dependency = build_dir / name
+        if not dependency.is_file():
+            parser.exit(1, f"Prepare o compilador DX12: python scripts/setup_dxc.py --destination {build_dir}\n")
+        shutil.copy2(dependency, destination / name)
+    if (build_dir / "dxc-licenses").is_dir():
+        shutil.copytree(build_dir / "dxc-licenses", destination / "dxc-licenses", dirs_exist_ok=True)
 for name in ["tdark-editor", "tdark-runtime"]:
     source = build_dir / (name + suffix)
     if not source.exists():
