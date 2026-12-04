@@ -1,0 +1,20 @@
+# Search/context exclusions. Files remain versioned when appropriate.
+target/
+dist/
+build/
+.tdark/
+.git/
+node_modules/
+vendor/
+docs/captures/
+docs/dependencies.json
+THIRD-PARTY-NOTICES.txt
+Cargo.lock
+*.glb
+*.gltf
+*.png
+*.jpg
+*.wav
+*.zip
+*.pdb
+*.log

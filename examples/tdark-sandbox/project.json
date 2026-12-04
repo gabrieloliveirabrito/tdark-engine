@@ -1,0 +1,76 @@
+{
+  "name": "TDark Sandbox",
+  "entry_scene": "Assets/Scenes/fps.json",
+  "runtime_binary": "target/debug/tdark-sandbox",
+  "code_manifest": "Cargo.toml",
+  "game_crate": "tdark-sandbox",
+  "class_export": true,
+  "classes": [
+    {
+      "rust_type": "tdark_sandbox::gameplay::monster::Monster",
+      "base": "tdark_core::scene::Living",
+      "source": "src/gameplay/monster.rs",
+      "description": "Patrulha os pontos configurados. Persegue o jogador visível dentro do alcance; usa distância de perda maior para evitar alternância instável."
+    },
+    {
+      "rust_type": "tdark_sandbox::gameplay::ally::Ally",
+      "base": "tdark_core::scene::Living",
+      "source": "src/gameplay/ally.rs",
+      "description": "Segue o jogador pela navmesh e mantém distância de parada; não decide perseguição por conta própria no core."
+    },
+    {
+      "rust_type": "tdark_sandbox::gameplay::door::Door",
+      "source": "src/gameplay/door.rs",
+      "description": "Porta dinâmica com dobradiça. Folga de 8 cm sobre o chão, massa de 30 kg e amortecimento angular. Os corpos conectados não colidem entre si."
+    }
+  ],
+  "initial_settings": {
+    "width": 1440,
+    "height": 900,
+    "window": "Windowed",
+    "vsync": true,
+    "shadows": true,
+    "graphics": {
+      "backend": "Auto",
+      "reconstruction": "Auto",
+      "reconstruction_quality": "NativeAa",
+      "frame_generation": "Off",
+      "ray_tracing": "Off",
+      "ray_tracing_quality": "High",
+      "shadow_quality": "High",
+      "sharpness": 0.15,
+      "exposure_ev100": 9.7,
+      "bloom": true
+    },
+    "volumes": {
+      "master": 1.0,
+      "footsteps": 0.7,
+      "objects": 1.0,
+      "music": 0.6,
+      "interface": 0.8
+    }
+  },
+  "prefabs": {},
+  "camera": {
+    "mode": "Third",
+    "initial_third_person": true,
+    "distance": 5.0,
+    "fov": 60.0
+  },
+  "actions": {
+    "Interact": "E",
+    "Jump": "Space",
+    "Move": "WASD",
+    "ToggleCameraPerspective": "V",
+    "Fire": "MouseLeft",
+    "Reload": "R"
+  },
+  "modules": [
+    "physics",
+    "audio",
+    "navigation",
+    "auto_exposure"
+  ],
+  "ram_budget_mb": 1024,
+  "vram_budget_mb": 512
+}

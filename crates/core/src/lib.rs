@@ -1,0 +1,23 @@
+//! Portable scene and simulation contracts. Coordinates: Y up, metres, right handed.
+extern crate self as tdark_core;
+pub mod assets;
+pub mod audio;
+pub mod clock;
+pub mod components;
+pub mod game;
+pub mod geometry;
+pub mod graphics;
+pub mod io;
+pub mod math;
+pub mod navigation;
+pub mod physics;
+pub mod plugin;
+pub mod scene;
+pub mod settings;
+pub mod simulation;
+pub mod terrain;
+pub use tdark_derive::SceneType;
+pub trait SceneType {
+    fn scene_type_name() -> &'static str;
+    fn fields() -> &'static [(&'static str, &'static str, &'static str)];
+}

@@ -1,0 +1,1635 @@
+{
+  "version": 1,
+  "name": "TDark / Campo de treino FPS",
+  "environment": {
+    "minutes": 720.0,
+    "automatic": true,
+    "day_seconds": 240.0,
+    "paused": false
+  },
+  "terrain": {
+    "size": 32,
+    "revision": 0
+  },
+  "entities": [
+    {
+      "id": 5000,
+      "name": "Jogador FPS",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          1.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.65,
+          1.8,
+          0.65
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Character",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "camera": {
+        "mode": "First",
+        "initial_third_person": false,
+        "distance": 5.0,
+        "fov": 70.0
+      },
+      "living": {
+        "health": 100.0,
+        "speed": 4.5
+      },
+      "audio": {
+        "bus": "Footsteps",
+        "path": "step.wav",
+        "volume": 0.5,
+        "spatial": true,
+        "looping": false
+      },
+      "audio_listener": true,
+      "footsteps": {
+        "stride_metres": 1.6,
+        "distance": 0.0,
+        "last_surface": "stone",
+        "mode": "Auto",
+        "surface_sounds": {
+          "metal": [
+            "step-metal-1.wav",
+            "step-metal-2.wav"
+          ],
+          "stone": [
+            "step-stone-1.wav",
+            "step-stone-2.wav"
+          ],
+          "wood": [
+            "step-wood-1.wav",
+            "step-wood-2.wav"
+          ]
+        },
+        "fallback_sounds": [
+          "step.wav"
+        ],
+        "volume": 0.5
+      },
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      },
+      "character_controller": {
+        "step_height": 0.35,
+        "slope_degrees": 45.0,
+        "snap_distance": 0.25,
+        "jump_speed": 5.5
+      },
+      "player_input": {
+        "move_action": "Move",
+        "jump_action": "Jump",
+        "interact_action": "Interact"
+      }
+    },
+    {
+      "id": 5005,
+      "name": "Piso · concreto grafite",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          -0.02,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          31.0,
+          0.05,
+          31.0
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.15,
+          0.17,
+          0.19
+        ],
+        "metallic": 0.08,
+        "roughness": 0.65,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5006,
+      "name": "Parede de fundo",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          2.0,
+          -14.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          24.0,
+          4.0,
+          0.3
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.24,
+          0.27,
+          0.3
+        ],
+        "metallic": 0.0,
+        "roughness": 0.5,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5007,
+      "name": "Parede lateral",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -10.0,
+          2.0,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.3,
+          4.0,
+          20.0
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.21,
+          0.24,
+          0.26
+        ],
+        "metallic": 0.0,
+        "roughness": 0.5,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5001,
+      "name": "FPS / scale compensation",
+      "enabled": true,
+      "parent": 5000,
+      "transform": {
+        "position": [
+          0.0,
+          0.3611111,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5384616,
+          0.5555556,
+          1.5384616
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false
+    },
+    {
+      "id": 5002,
+      "name": "FPS / aim rig",
+      "enabled": true,
+      "parent": 5001,
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false
+    },
+    {
+      "id": 5003,
+      "name": "Rifle 7.62 · Poly Haven CC0",
+      "class": {
+        "rust_type": "tdark_sandbox::gameplay::fps::Rifle",
+        "properties": {
+          "ammo": 5,
+          "capacity": 5,
+          "damage": 50.0,
+          "reserve": 40
+        }
+      },
+      "enabled": true,
+      "parent": 5002,
+      "transform": {
+        "position": [
+          0.22,
+          -0.22,
+          -0.62
+        ],
+        "rotation": [
+          0.0,
+          90.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "gltf_asset": "polyhaven/bolt_action_rifle_7_62/bolt_action_rifle_7_62_2k.gltf"
+    },
+    {
+      "id": 5004,
+      "name": "FPS / tracer",
+      "enabled": false,
+      "transform": {
+        "position": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.01,
+          0.01,
+          1.0
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.2,
+          0.7,
+          1.0
+        ],
+        "metallic": 0.0,
+        "roughness": 0.5,
+        "emissive": [
+          1.0,
+          4.0,
+          10.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false
+    },
+    {
+      "id": 5010,
+      "name": "FPS / HUD",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "ui_text": {
+        "text": "TDARK / CAMPO DE TREINO",
+        "anchor": "TopLeft",
+        "margin": [
+          18.0,
+          42.0
+        ],
+        "font_size": 16.0,
+        "color": [
+          0.93,
+          0.97,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": 5011,
+      "name": "FPS / mira",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "ui_text": {
+        "text": "+",
+        "anchor": "Center",
+        "margin": [
+          0.0,
+          0.0
+        ],
+        "font_size": 25.0,
+        "color": [
+          0.93,
+          0.97,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "id": 5100,
+      "name": "Alvo 1",
+      "class": {
+        "rust_type": "tdark_sandbox::gameplay::fps::Target",
+        "properties": {
+          "respawn_remaining": 0.0
+        }
+      },
+      "enabled": true,
+      "transform": {
+        "position": [
+          -3.2,
+          1.35,
+          -7.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.1,
+          2.2,
+          1.1
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "living": {
+        "health": 100.0,
+        "speed": 0.0
+      },
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false
+    },
+    {
+      "id": 5101,
+      "name": "Flight Helmet · alvo CC0",
+      "enabled": true,
+      "parent": 5100,
+      "transform": {
+        "position": [
+          0.0,
+          -0.48636365,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.7272727,
+          1.3636364,
+          2.7272727
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "gltf_asset": "flight-helmet/FlightHelmet.gltf"
+    },
+    {
+      "id": 5102,
+      "name": "Pedestal de aço",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -3.2,
+          0.14,
+          -7.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.0,
+          0.28,
+          2.0
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.23,
+          0.27,
+          0.32
+        ],
+        "metallic": 0.85,
+        "roughness": 0.22,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5110,
+      "name": "Alvo 2",
+      "class": {
+        "rust_type": "tdark_sandbox::gameplay::fps::Target",
+        "properties": {
+          "respawn_remaining": 0.0
+        }
+      },
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          1.35,
+          -9.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.1,
+          2.2,
+          1.1
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "living": {
+        "health": 100.0,
+        "speed": 0.0
+      },
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false
+    },
+    {
+      "id": 5111,
+      "name": "Flight Helmet · alvo CC0",
+      "enabled": true,
+      "parent": 5110,
+      "transform": {
+        "position": [
+          0.0,
+          -0.48636365,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.7272727,
+          1.3636364,
+          2.7272727
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "gltf_asset": "flight-helmet/FlightHelmet.gltf"
+    },
+    {
+      "id": 5112,
+      "name": "Pedestal de aço",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          0.14,
+          -9.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.0,
+          0.28,
+          2.0
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.23,
+          0.27,
+          0.32
+        ],
+        "metallic": 0.85,
+        "roughness": 0.22,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5120,
+      "name": "Alvo 3",
+      "class": {
+        "rust_type": "tdark_sandbox::gameplay::fps::Target",
+        "properties": {
+          "respawn_remaining": 0.0
+        }
+      },
+      "enabled": true,
+      "transform": {
+        "position": [
+          3.5,
+          1.35,
+          -11.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.1,
+          2.2,
+          1.1
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "living": {
+        "health": 100.0,
+        "speed": 0.0
+      },
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false
+    },
+    {
+      "id": 5121,
+      "name": "Flight Helmet · alvo CC0",
+      "enabled": true,
+      "parent": 5120,
+      "transform": {
+        "position": [
+          0.0,
+          -0.48636365,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.7272727,
+          1.3636364,
+          2.7272727
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "gltf_asset": "flight-helmet/FlightHelmet.gltf"
+    },
+    {
+      "id": 5122,
+      "name": "Pedestal de aço",
+      "enabled": true,
+      "transform": {
+        "position": [
+          3.5,
+          0.14,
+          -11.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.0,
+          0.28,
+          2.0
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.23,
+          0.27,
+          0.32
+        ],
+        "metallic": 0.85,
+        "roughness": 0.22,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5200,
+      "name": "Ammo Box · Poly Haven CC0",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -5.0,
+          0.04,
+          -3.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          3.0,
+          3.0,
+          3.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "gltf_asset": "polyhaven/ammo_box/ammo_box_2k.gltf"
+    },
+    {
+      "id": 5201,
+      "name": "Ammo Box · Poly Haven CC0",
+      "enabled": true,
+      "transform": {
+        "position": [
+          4.5,
+          0.04,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          3.0,
+          3.0,
+          3.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "gltf_asset": "polyhaven/ammo_box/ammo_box_2k.gltf"
+    },
+    {
+      "id": 5202,
+      "name": "Ammo Box · Poly Haven CC0",
+      "enabled": true,
+      "transform": {
+        "position": [
+          5.0,
+          0.04,
+          -5.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          3.0,
+          3.0,
+          3.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "gltf_asset": "polyhaven/ammo_box/ammo_box_2k.gltf"
+    },
+    {
+      "id": 5300,
+      "name": "Painel de reflexos · aço polido",
+      "enabled": true,
+      "transform": {
+        "position": [
+          6.0,
+          1.7,
+          -5.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.08,
+          3.4,
+          5.0
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.95,
+          0.96,
+          0.98
+        ],
+        "metallic": 1.0,
+        "roughness": 0.035,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5301,
+      "name": "Iluminação noturna / 1 / suporte",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -6.0,
+          2.4,
+          -2.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.1,
+          4.8,
+          0.1
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.1,
+          0.12,
+          0.15
+        ],
+        "metallic": 0.8,
+        "roughness": 0.3,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5302,
+      "name": "Iluminação noturna / 1 / painel",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -6.0,
+          4.65,
+          -2.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.9,
+          0.12,
+          0.55
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.8,
+          0.85,
+          1.0
+        ],
+        "metallic": 0.2,
+        "roughness": 0.3,
+        "emissive": [
+          12.0,
+          10.0,
+          7.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5303,
+      "name": "Iluminação noturna / 1 / luz",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -6.0,
+          4.4,
+          -2.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "lighting": {
+        "directional": false,
+        "color": [
+          1.0,
+          0.88,
+          0.72
+        ],
+        "intensity": 40000.0,
+        "range": 20.0,
+        "shadows": true
+      }
+    },
+    {
+      "id": 5304,
+      "name": "Iluminação noturna / 2 / suporte",
+      "enabled": true,
+      "transform": {
+        "position": [
+          6.0,
+          2.4,
+          -2.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.1,
+          4.8,
+          0.1
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.1,
+          0.12,
+          0.15
+        ],
+        "metallic": 0.8,
+        "roughness": 0.3,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5305,
+      "name": "Iluminação noturna / 2 / painel",
+      "enabled": true,
+      "transform": {
+        "position": [
+          6.0,
+          4.65,
+          -2.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.9,
+          0.12,
+          0.55
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.8,
+          0.85,
+          1.0
+        ],
+        "metallic": 0.2,
+        "roughness": 0.3,
+        "emissive": [
+          12.0,
+          10.0,
+          7.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5306,
+      "name": "Iluminação noturna / 2 / luz",
+      "enabled": true,
+      "transform": {
+        "position": [
+          6.0,
+          4.4,
+          -2.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "lighting": {
+        "directional": false,
+        "color": [
+          1.0,
+          0.88,
+          0.72
+        ],
+        "intensity": 40000.0,
+        "range": 20.0,
+        "shadows": true
+      }
+    },
+    {
+      "id": 5307,
+      "name": "Iluminação noturna / 3 / suporte",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          2.4,
+          -12.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.1,
+          4.8,
+          0.1
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.1,
+          0.12,
+          0.15
+        ],
+        "metallic": 0.8,
+        "roughness": 0.3,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5308,
+      "name": "Iluminação noturna / 3 / painel",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          4.65,
+          -12.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.9,
+          0.12,
+          0.55
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.8,
+          0.85,
+          1.0
+        ],
+        "metallic": 0.2,
+        "roughness": 0.3,
+        "emissive": [
+          12.0,
+          10.0,
+          7.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5309,
+      "name": "Iluminação noturna / 3 / luz",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          4.4,
+          -12.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "lighting": {
+        "directional": false,
+        "color": [
+          1.0,
+          0.88,
+          0.72
+        ],
+        "intensity": 40000.0,
+        "range": 20.0,
+        "shadows": true
+      }
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,9 @@
+* text=auto
+*.rs text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.glb binary
+*.png binary
+*.wav binary
+assets/kenney/License.txt -text -whitespace

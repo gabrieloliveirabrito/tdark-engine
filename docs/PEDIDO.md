@@ -1,0 +1,33 @@
+# Pedido consolidado
+
+Implemente `docs/PLAN.md` e acompanhe a cobertura em `docs/STATUS.md`.
+
+- Mantenha Git, ignores econômicos e AGENTS/CLAUDE/Cursor sincronizados. Não crie PR sem pedido. Use código legível, buscas pequenas e testes somente quando solicitados.
+- Engine e editor são ferramentas reutilizáveis; o jogo independente fica em `examples/tdark-sandbox`. Seu conteúdo fica em `Assets`, incluindo modelos, texturas, áudio, cenas e prefabs.
+- A tela inicial cria projetos e abre recentes. A Biblioteca navega por Assets; primitivas ficam no menu Criar. Permita arrastar modelos para Scene.
+- Ofereça abas Scene e Game, seleção confiável, ícones corretos e inspetor profissional: base/Transform primeiro, classe e componentes abaixo, com tipos e acesso ao código.
+- Play deve executar dentro do editor, reutilizando código já carregado. Nunca compile ao clicar em Jogar. Atualize scripts Rust em segundo plano apenas quando mudarem; editar assets não compila Rust.
+- Forneça acesso tipado a componentes/classes, chamadas de métodos e busca em parentes. Corrija a porta instável.
+- Priorize modelos de qualidade e gráficos PBR/HDR, RT, DLSS/FSR e configurações com confirmação/rollback. Verifique DirectX e Vulkan com diagnóstico do suporte real.
+- Demonstre reflexos reais e efeitos do ciclo dia/noite num sandbox FPS com assets gratuitos, licença registrada e qualidade visual. Registre fotos reais durante o trabalho.
+- Reduza JSON desnecessário sem perder dados. Explique a arquitetura e o uso em português para quem não conhece Rust.
+
+Este resumo complementa o plano original; os requisitos detalhados e o aceite permanecem em `docs/PLAN.md`.
+
+## Revisão solicitada
+
+- Priorize Path Tracing com reflexos comprovados no jogo e reduza o ruído do RT.
+  Exiba Vulkan/DX12 no título, API efetiva e limites no diagnóstico, estado de
+  DLSS/FSR/FG, métricas reais de GPU e comparação de FPS. Trocar API deve ter
+  um fluxo claro de reinício. Não simule dados indisponíveis.
+- Use humanoide detalhado segurando um rifle semiautomático de qualidade,
+  com licença verificada. Alinhe o raycast ao centro exato da câmera e da mira.
+- Transforme a Biblioteca num explorador de arquivos; arraste objetos/modelos
+  e prefabs para Scene. Criação direta fica na Hierarquia, em árvore, com
+  recomendação de composição por bases como Living para NPCs.
+- Complete o inspetor de componentes, incluindo LightingSource; melhore a
+  organização visual e ofereça português e inglês.
+- Mantenha o console do editor acessível com erros Rust. Não avance dia/noite
+  com o jogo parado. Abrir outro projeto deve substituir a janela atual.
+- Preserve código legível e prepare branches `development` e `codex` para
+  comparar esta implementação com uma versão futura do Claude.

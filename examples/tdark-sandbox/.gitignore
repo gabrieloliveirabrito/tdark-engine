@@ -1,0 +1,7 @@
+/target/
+/.tdark/
+/dist/
+*.log
+*.pdb
+.env*
+__pycache__/

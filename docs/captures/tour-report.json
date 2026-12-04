@@ -1,0 +1,32 @@
+{
+  "version": "0.1.0",
+  "profile": "release",
+  "os": "windows",
+  "renderer": "Vulkan",
+  "editor_pid": 29908,
+  "runtime_pid": 6968,
+  "runtime_metrics": {
+    "tick": 339,
+    "simulation_ms": 0.0004000000189989805,
+    "memory_bytes": 13262848,
+    "contacts": 3,
+    "footstep_count": 13,
+    "audio_events_dropped": 0,
+    "nav_polygons": 2232,
+    "nav_revision": 1,
+    "nav_tiles_rebuilt": 0,
+    "terrain_tiles_rebuilt": 0,
+    "routes_rebuilt": 21
+  },
+  "player_position": [
+    7.358185291290283,
+    0.9180999994277954,
+    0.00004225908560329117
+  ],
+  "editor_memory_bytes": 478945280,
+  "mean_frame_interval_ms": 6.939596176147461,
+  "p99_frame_interval_ms": 12.26550006866455,
+  "fps_presented": null,
+  "captures": 8,
+  "note": "Real GPU render tour; mixed editor/play samples, not a controlled benchmark; no RT/DLSS/FG validation"
+}

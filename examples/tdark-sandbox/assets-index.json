@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "updated": "2026-12-04",
+  "entries": [
+    {"name": "Quaternius Universal Base Characters", "source": "https://quaternius.com/packs/universalbasecharacters.html", "license": "CC0-1.0", "license_url": "https://quaternius.com/faq.html", "account_required": false, "bundled": false},
+    {"name": "Kenney Animated Characters Protagonists", "source": "https://kenney.nl/assets/animated-characters-protagonists", "license": "CC0-1.0", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/", "account_required": false, "bundled": true},
+    {
+      "name": "Poly Haven · Bolt Action Rifle 7.62",
+      "source": "https://polyhaven.com/a/bolt_action_rifle_7_62",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "account_required": false,
+      "bundled": true
+    },
+    {
+      "name": "Poly Haven · Ammo Box",
+      "source": "https://polyhaven.com/a/ammo_box",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "account_required": false,
+      "bundled": true
+    },
+    {
+      "name": "Flight Helmet · PBR de alta resolução",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/FlightHelmet",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "account_required": false,
+      "bundled": true
+    }
+  ]
+}

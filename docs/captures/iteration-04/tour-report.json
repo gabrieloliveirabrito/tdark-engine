@@ -1,0 +1,26 @@
+{
+  "version": "0.1.0",
+  "profile": "release",
+  "os": "windows",
+  "renderer": "Vulkan",
+  "editor_pid": 65372,
+  "runtime_pid": 57644,
+  "runtime_metrics": {
+    "tick": 337,
+    "simulation_ms": 0.5273000001907349,
+    "memory_bytes": 12271616,
+    "contacts": 3,
+    "footstep_count": 13
+  },
+  "player_position": [
+    7.7247161865234375,
+    0.9180999994277954,
+    0.0002662729239091277
+  ],
+  "editor_memory_bytes": 481386496,
+  "mean_frame_interval_ms": 7.040530681610107,
+  "p99_frame_interval_ms": 17.01340103149414,
+  "fps_presented": null,
+  "captures": 6,
+  "note": "Real GPU render tour; mixed editor/play samples, not a controlled benchmark; no RT/DLSS/FG validation"
+}

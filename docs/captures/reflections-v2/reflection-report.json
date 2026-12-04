@@ -1,0 +1,183 @@
+{
+  "outcome": "Capturas gravadas; avaliação visual pendente",
+  "scene": "examples/tdark-sandbox/Assets/Scenes/reflections.json",
+  "visual_assessment": "Pendente de inspeção das imagens; não é aprovação automática de reflexos",
+  "observations": [
+    {
+      "label": "reflections-raster",
+      "file": "docs/captures/reflections-v2\\01-reflections-raster.png",
+      "renderer": {
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "Vulkan",
+        "fsr_available": true,
+        "dlss_available": true,
+        "dlss_frame_generation_available": true,
+        "ray_tracing_available": true,
+        "upscaling_requested": "Desligada",
+        "frame_generation_requested": "Desligada",
+        "ray_tracing_active": "Desligado",
+        "frames_rendered": 0,
+        "frames_generated": 0,
+        "fps_rendered": null,
+        "fps_presented": null,
+        "note": "",
+        "auto_exposure_active": false,
+        "mesh_entities": 29,
+        "visible_mesh_entities": 29,
+        "raytracing_mesh_entities": 0,
+        "camera_position": [
+          0.0,
+          1.649999976158142,
+          4.0
+        ],
+        "pipeline_health": {
+          "ready": 76,
+          "pending": 0,
+          "errors": []
+        }
+      },
+      "offscreen_objects_enabled": [
+        [
+          "FORA DA CÂMERA / Flight Helmet",
+          true
+        ],
+        [
+          "FORA DA CÂMERA / marcador vermelho",
+          true
+        ]
+      ]
+    },
+    {
+      "label": "reflections-realtime",
+      "file": "docs/captures/reflections-v2\\02-reflections-realtime.png",
+      "renderer": {
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "Vulkan",
+        "fsr_available": true,
+        "dlss_available": true,
+        "dlss_frame_generation_available": true,
+        "ray_tracing_available": true,
+        "upscaling_requested": "Desligada",
+        "frame_generation_requested": "Desligada",
+        "ray_tracing_active": "Realtime",
+        "frames_rendered": 0,
+        "frames_generated": 0,
+        "fps_rendered": null,
+        "fps_presented": null,
+        "note": "",
+        "auto_exposure_active": false,
+        "mesh_entities": 29,
+        "visible_mesh_entities": 16,
+        "raytracing_mesh_entities": 29,
+        "camera_position": [
+          0.0,
+          1.649999976158142,
+          4.0
+        ],
+        "pipeline_health": {
+          "ready": 77,
+          "pending": 0,
+          "errors": []
+        }
+      },
+      "offscreen_objects_enabled": [
+        [
+          "FORA DA CÂMERA / Flight Helmet",
+          true
+        ],
+        [
+          "FORA DA CÂMERA / marcador vermelho",
+          true
+        ]
+      ]
+    },
+    {
+      "label": "reflections-reference",
+      "file": "docs/captures/reflections-v2\\03-reflections-reference.png",
+      "renderer": {
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "Vulkan",
+        "fsr_available": true,
+        "dlss_available": true,
+        "dlss_frame_generation_available": true,
+        "ray_tracing_available": true,
+        "upscaling_requested": "Desligada",
+        "frame_generation_requested": "Desligada",
+        "ray_tracing_active": "Reference",
+        "frames_rendered": 0,
+        "frames_generated": 0,
+        "fps_rendered": null,
+        "fps_presented": null,
+        "note": "",
+        "auto_exposure_active": false,
+        "mesh_entities": 29,
+        "visible_mesh_entities": 16,
+        "raytracing_mesh_entities": 29,
+        "camera_position": [
+          0.0,
+          1.649999976158142,
+          4.0
+        ],
+        "pipeline_health": {
+          "ready": 77,
+          "pending": 0,
+          "errors": []
+        }
+      },
+      "offscreen_objects_enabled": [
+        [
+          "FORA DA CÂMERA / Flight Helmet",
+          true
+        ],
+        [
+          "FORA DA CÂMERA / marcador vermelho",
+          true
+        ]
+      ]
+    },
+    {
+      "label": "reflections-no-objects",
+      "file": "docs/captures/reflections-v2\\04-reflections-no-objects.png",
+      "renderer": {
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "Vulkan",
+        "fsr_available": true,
+        "dlss_available": true,
+        "dlss_frame_generation_available": true,
+        "ray_tracing_available": true,
+        "upscaling_requested": "Desligada",
+        "frame_generation_requested": "Desligada",
+        "ray_tracing_active": "Reference",
+        "frames_rendered": 0,
+        "frames_generated": 0,
+        "fps_rendered": null,
+        "fps_presented": null,
+        "note": "",
+        "auto_exposure_active": false,
+        "mesh_entities": 22,
+        "visible_mesh_entities": 16,
+        "raytracing_mesh_entities": 22,
+        "camera_position": [
+          0.0,
+          1.649999976158142,
+          4.0
+        ],
+        "pipeline_health": {
+          "ready": 77,
+          "pending": 0,
+          "errors": []
+        }
+      },
+      "offscreen_objects_enabled": [
+        [
+          "FORA DA CÂMERA / Flight Helmet",
+          false
+        ],
+        [
+          "FORA DA CÂMERA / marcador vermelho",
+          false
+        ]
+      ]
+    }
+  ]
+}

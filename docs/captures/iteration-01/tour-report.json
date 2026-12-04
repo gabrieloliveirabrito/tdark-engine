@@ -1,0 +1,23 @@
+{
+  "version": "0.1.0",
+  "os": "windows",
+  "renderer": "Vulkan",
+  "editor_pid": 17336,
+  "runtime_pid": 52644,
+  "runtime_metrics": {
+    "tick": 687,
+    "simulation_ms": 1.5601999759674072,
+    "memory_bytes": 29749248,
+    "contacts": 3,
+    "footstep_count": 35
+  },
+  "player_position": [
+    24.58200454711914,
+    -16.041545867919922,
+    -1.023910641670227
+  ],
+  "editor_memory_bytes": 512053248,
+  "render_loop_ms": 19.23000144958496,
+  "captures": 6,
+  "note": "Automated real GPU render tour; no RT/DLSS/FG validation"
+}

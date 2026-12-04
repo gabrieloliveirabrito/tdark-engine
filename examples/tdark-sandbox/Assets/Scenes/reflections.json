@@ -1,0 +1,574 @@
+{
+  "version": 1,
+  "name": "RT / Reflexos de objetos fora da câmera",
+  "environment": {
+    "minutes": 720.0,
+    "automatic": false,
+    "day_seconds": 240.0,
+    "paused": false
+  },
+  "terrain": {
+    "size": 32,
+    "revision": 0
+  },
+  "entities": [
+    {
+      "id": 5000,
+      "name": "Jogador FPS",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          1.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.65,
+          1.8,
+          0.65
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Character",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "camera": {
+        "mode": "First",
+        "initial_third_person": false,
+        "distance": 5.0,
+        "fov": 70.0
+      },
+      "living": {
+        "health": 100.0,
+        "speed": 4.5
+      },
+      "audio": {
+        "bus": "Footsteps",
+        "path": "step.wav",
+        "volume": 0.5,
+        "spatial": true,
+        "looping": false
+      },
+      "audio_listener": true,
+      "footsteps": {
+        "stride_metres": 1.6,
+        "distance": 0.0,
+        "last_surface": "stone",
+        "mode": "Auto",
+        "surface_sounds": {
+          "metal": [
+            "step-metal-1.wav",
+            "step-metal-2.wav"
+          ],
+          "stone": [
+            "step-stone-1.wav",
+            "step-stone-2.wav"
+          ],
+          "wood": [
+            "step-wood-1.wav",
+            "step-wood-2.wav"
+          ]
+        },
+        "fallback_sounds": [
+          "step.wav"
+        ],
+        "volume": 0.5
+      },
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      },
+      "character_controller": {
+        "step_height": 0.35,
+        "slope_degrees": 45.0,
+        "snap_distance": 0.25,
+        "jump_speed": 5.5
+      },
+      "player_input": {
+        "move_action": "Move",
+        "jump_action": "Jump",
+        "interact_action": "Interact"
+      }
+    },
+    {
+      "id": 6001,
+      "name": "Piso do laboratório",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          -0.02,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          31.0,
+          0.05,
+          31.0
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.12,
+          0.14,
+          0.16
+        ],
+        "metallic": 0.1,
+        "roughness": 0.5,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 6002,
+      "name": "Espelho · superfície metálica",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          2.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          6.0,
+          4.0,
+          0.08
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.98,
+          0.98,
+          0.98
+        ],
+        "metallic": 1.0,
+        "roughness": 0.02,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 6003,
+      "name": "Moldura do espelho",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -3.12,
+          2.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.2,
+          4.25,
+          0.25
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.04,
+          0.05,
+          0.06
+        ],
+        "metallic": 0.7,
+        "roughness": 0.25,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 6004,
+      "name": "Moldura do espelho",
+      "enabled": true,
+      "transform": {
+        "position": [
+          3.12,
+          2.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.2,
+          4.25,
+          0.25
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.04,
+          0.05,
+          0.06
+        ],
+        "metallic": 0.7,
+        "roughness": 0.25,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 6005,
+      "name": "Moldura do espelho",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          4.12,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          6.45,
+          0.2,
+          0.25
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.04,
+          0.05,
+          0.06
+        ],
+        "metallic": 0.7,
+        "roughness": 0.25,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 6006,
+      "name": "Moldura do espelho",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0.0,
+          -0.02,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          6.45,
+          0.2,
+          0.25
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.04,
+          0.05,
+          0.06
+        ],
+        "metallic": 0.7,
+        "roughness": 0.25,
+        "emissive": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 6010,
+      "name": "FORA DA CÂMERA / Flight Helmet",
+      "enabled": true,
+      "transform": {
+        "position": [
+          1.1,
+          0.15,
+          5.8
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          3.0,
+          3.0,
+          3.0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "gltf_asset": "flight-helmet/FlightHelmet.gltf"
+    },
+    {
+      "id": 6011,
+      "name": "FORA DA CÂMERA / marcador vermelho",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -1.35,
+          1.8,
+          5.3
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.24,
+          1.4,
+          0.24
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.9,
+          0.03,
+          0.02
+        ],
+        "metallic": 0.0,
+        "roughness": 0.5,
+        "emissive": [
+          3.0,
+          0.02,
+          0.01
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    }
+  ],
+  "warnings": []
+}

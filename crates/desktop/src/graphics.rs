@@ -1,0 +1,478 @@
+//! Real renderer capabilities and reversible camera configuration.
+use crate::{state::EditorState, view::SceneCamera};
+use bevy::{
+    camera::{CameraMainTextureUsages, Exposure},
+    core_pipeline::tonemapping::Tonemapping,
+    ecs::system::SystemParam,
+    light::{DirectionalLightShadowMap, PointLightShadowMap},
+    post_process::bloom::Bloom,
+    prelude::*,
+    render::{
+        render_resource::TextureUsages,
+        renderer::{RenderAdapterInfo, RenderDevice},
+        view::Msaa,
+    },
+    solari::{
+        SolariPlugins,
+        pathtracer::Pathtracer,
+        prelude::{RaytracingMesh3d, SolariLighting},
+    },
+};
+use serde::Serialize;
+use std::sync::{Arc, Mutex};
+use tdark_core::graphics::{
+    GraphicsSettings, RayTracing, RayTracingQuality, Reconstruction, ShadowQuality,
+};
+
+#[derive(Resource, Default, Clone, Serialize)]
+pub struct GraphicsStatus {
+    pub gpu: String,
+    pub backend: String,
+    pub fsr_available: bool,
+    pub dlss_available: bool,
+    pub dlss_frame_generation_available: bool,
+    pub ray_tracing_available: bool,
+    pub upscaling_requested: String,
+    pub frame_generation_requested: String,
+    pub ray_tracing_active: String,
+    pub frames_rendered: u64,
+    pub frames_generated: u64,
+    pub fps_rendered: Option<f64>,
+    pub fps_presented: Option<f64>,
+    pub note: String,
+    pub auto_exposure_active: bool,
+    pub mesh_entities: usize,
+    pub visible_mesh_entities: usize,
+    pub raytracing_mesh_entities: usize,
+    pub camera_position: [f32; 3],
+    pub pipeline_health: PipelineHealth,
+}
+#[derive(Default, Clone, Serialize)]
+pub struct PipelineHealth {
+    pub ready: usize,
+    pub pending: usize,
+    pub errors: Vec<String>,
+}
+#[derive(Resource, Default, Clone)]
+pub struct SharedPipelineHealth(Arc<Mutex<PipelineHealth>>);
+pub fn configure_diagnostics(app: &mut App) {
+    let shared = SharedPipelineHealth::default();
+    app.insert_resource(shared.clone());
+    if let Some(render) = app.get_sub_app_mut(bevy::render::RenderApp) {
+        render
+            .insert_resource(shared)
+            .add_systems(bevy::render::Render, collect_pipeline_health);
+    }
+}
+fn collect_pipeline_health(
+    cache: Res<bevy::render::render_resource::PipelineCache>,
+    health: Res<SharedPipelineHealth>,
+) {
+    use bevy::render::render_resource::CachedPipelineState;
+    let mut report = PipelineHealth::default();
+    for pipeline in cache.pipelines() {
+        match &pipeline.state {
+            CachedPipelineState::Ok(_) => report.ready += 1,
+            CachedPipelineState::Err(error) => {
+                if report.errors.len() < 16 {
+                    report
+                        .errors
+                        .push(error.to_string().chars().take(2048).collect());
+                }
+            }
+            _ => report.pending += 1,
+        }
+    }
+    if let Ok(mut latest) = health.0.lock() {
+        *latest = report;
+    }
+}
+#[derive(Resource, Default)]
+pub struct AppliedGraphics(Option<GraphicsSettings>);
+#[derive(Component)]
+pub struct RasterShadows(bool);
+#[derive(SystemParam)]
+pub struct RenderResources<'w> {
+    device: Res<'w, RenderDevice>,
+    adapter: Res<'w, RenderAdapterInfo>,
+    pipeline_health: Res<'w, SharedPipelineHealth>,
+    point_shadow_map: ResMut<'w, PointLightShadowMap>,
+}
+
+/// Solari requires exactly position, normal, UV and tangent attributes, with U32
+/// indices. Keep raster meshes intact (including vertex colors and skin data).
+pub fn prepare_raytracing_meshes(
+    mut commands: Commands,
+    state: Res<EditorState>,
+    device: Res<RenderDevice>,
+    mut assets: ResMut<Assets<Mesh>>,
+    mut events: MessageReader<AssetEvent<Mesh>>,
+    mut copies: Local<std::collections::HashMap<AssetId<Mesh>, Handle<Mesh>>>,
+    entities: Query<(
+        Entity,
+        &Mesh3d,
+        Has<bevy::mesh::skinning::SkinnedMesh>,
+        Option<&RaytracingMesh3d>,
+    )>,
+) {
+    for event in events.read() {
+        if let AssetEvent::Modified { id } | AssetEvent::Removed { id } = event {
+            copies.remove(id);
+        }
+    }
+    let enabled = state.settings.current.graphics.ray_tracing != RayTracing::Off
+        && device
+            .features()
+            .contains(SolariPlugins::required_wgpu_features());
+    if !enabled {
+        for (entity, _, _, ray) in &entities {
+            if ray.is_some() {
+                commands.entity(entity).remove::<RaytracingMesh3d>();
+            }
+        }
+        copies.clear();
+        return;
+    }
+    for (entity, source, skinned, ray) in &entities {
+        // Static BLAS must never cast a frozen bind-pose shadow for an animated rig.
+        if skinned {
+            continue;
+        }
+        let handle = if let Some(handle) = copies.get(&source.id()) {
+            handle.clone()
+        } else {
+            let Some(mesh) = assets.get(&source.0) else {
+                continue;
+            };
+            let Some(mesh) = raytracing_mesh(mesh) else {
+                continue;
+            };
+            let handle = assets.add(mesh);
+            copies.insert(source.id(), handle.clone());
+            handle
+        };
+        if ray.is_none_or(|ray| ray.0 != handle) {
+            commands.entity(entity).insert(RaytracingMesh3d(handle));
+        }
+    }
+}
+
+fn raytracing_mesh(source: &Mesh) -> Option<Mesh> {
+    use bevy::mesh::{Indices, PrimitiveTopology};
+    if source.primitive_topology() != PrimitiveTopology::TriangleList {
+        return None;
+    }
+    let mut mesh = source.clone();
+    let keep = [
+        Mesh::ATTRIBUTE_POSITION.id,
+        Mesh::ATTRIBUTE_NORMAL.id,
+        Mesh::ATTRIBUTE_UV_0.id,
+        Mesh::ATTRIBUTE_TANGENT.id,
+    ];
+    let remove = mesh
+        .attributes()
+        .map(|(attribute, _)| attribute.id)
+        .filter(|id| !keep.contains(id))
+        .collect::<Vec<_>>();
+    for id in remove {
+        mesh.remove_attribute(id);
+    }
+    if mesh.attribute(Mesh::ATTRIBUTE_UV_0).is_none() {
+        mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, vec![[0., 0.]; mesh.count_vertices()]);
+    }
+    if mesh.attribute(Mesh::ATTRIBUTE_NORMAL).is_none() {
+        mesh.compute_normals();
+    }
+    if mesh.attribute(Mesh::ATTRIBUTE_TANGENT).is_none() && mesh.generate_tangents().is_err() {
+        return None;
+    }
+    let indices = match mesh.indices() {
+        Some(Indices::U16(indices)) => indices.iter().map(|&i| u32::from(i)).collect(),
+        Some(Indices::U32(indices)) => indices.clone(),
+        None => (0..mesh.count_vertices() as u32).collect(),
+    };
+    mesh.insert_indices(Indices::U32(indices));
+    mesh.enable_raytracing = true;
+    Some(mesh)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn apply(
+    mut commands: Commands,
+    state: Res<EditorState>,
+    mut resources: RenderResources,
+    mut applied: ResMut<AppliedGraphics>,
+    mut status: ResMut<GraphicsStatus>,
+    camera: Query<(Entity, &Camera, &GlobalTransform), With<SceneCamera>>,
+    meshes: Query<(
+        Entity,
+        &Mesh3d,
+        Option<&bevy::camera::visibility::ViewVisibility>,
+        Option<&RaytracingMesh3d>,
+    )>,
+    mut lights: Query<
+        (
+            Entity,
+            Option<&mut DirectionalLight>,
+            Option<&mut PointLight>,
+            Option<&RasterShadows>,
+        ),
+        Or<(With<DirectionalLight>, With<PointLight>)>,
+    >,
+    mut shadow_map: ResMut<DirectionalLightShadowMap>,
+    mut window: Single<&mut Window>,
+    mut counter_sample: Local<Option<(std::time::Instant, u64, u64)>>,
+    mut report: Local<(bool, Option<std::path::PathBuf>, Option<std::time::Instant>)>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    #[cfg(any(target_os = "windows", target_os = "linux"))] support: Res<
+        bevy_framegen::FrameGenSupport,
+    >,
+    #[cfg(any(target_os = "windows", target_os = "linux"))] stats: Res<
+        bevy_framegen::FrameGenerationStats,
+    >,
+) {
+    let device = &resources.device;
+    let adapter = &resources.adapter;
+    let pipeline_health = &resources.pipeline_health;
+    status.gpu = adapter.name.clone();
+    status.mesh_entities = meshes.iter().count();
+    status.visible_mesh_entities = meshes
+        .iter()
+        .filter(|(_, _, visible, _)| visible.is_some_and(|v| v.get()))
+        .count();
+    status.raytracing_mesh_entities = meshes.iter().filter(|(_, _, _, ray)| ray.is_some()).count();
+    if let Ok(health) = pipeline_health.0.lock() {
+        status.pipeline_health = health.clone();
+    }
+    if let Ok((_, _, transform)) = camera.single() {
+        status.camera_position = transform.translation().to_array();
+    }
+    if !report.0 {
+        report.1 = std::env::args()
+            .collect::<Vec<_>>()
+            .windows(2)
+            .find(|a| a[0] == "--render-report")
+            .map(|a| std::path::PathBuf::from(&a[1]));
+        report.0 = true;
+    }
+    if let Some(path) = &report.1
+        && state.elapsed > 4.
+        && report
+            .2
+            .is_none_or(|time| time.elapsed().as_secs_f32() >= 1.)
+    {
+        let _ = tdark_core::io::atomic_write(path, &*status);
+        report.2 = Some(std::time::Instant::now());
+    }
+    status.backend = format!("{:?}", adapter.backend);
+    status.ray_tracing_available = device
+        .features()
+        .contains(SolariPlugins::required_wgpu_features());
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    {
+        status.fsr_available = support.fsr;
+        status.dlss_available = support.dlss;
+        status.dlss_frame_generation_available = support.dlss_generated_frames > 0;
+        status.frames_rendered = stats.rendered();
+        status.frames_generated = stats.generated();
+    }
+    let config = &state.settings.current.graphics;
+    let rt = status.ray_tracing_available && config.ray_tracing != RayTracing::Off;
+    window.title = format!(
+        "TDark {} · {} | {} | DLSS: {} | FSR: {} | RT: {}",
+        if state.launcher {
+            "Projetos"
+        } else if state.standalone {
+            "Runtime"
+        } else {
+            "Editor"
+        },
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        if status.dlss_available {
+            "disponível"
+        } else {
+            "indisponível"
+        },
+        if status.fsr_available {
+            "disponível"
+        } else {
+            "indisponível"
+        },
+        if status.ray_tracing_available {
+            "disponível"
+        } else {
+            "indisponível"
+        }
+    );
+    let total_presented = status.frames_rendered + status.frames_generated;
+    if let Some((start, rendered, presented)) = *counter_sample {
+        if start.elapsed().as_secs_f64() >= 0.5 {
+            let elapsed = start.elapsed().as_secs_f64();
+            status.fps_rendered = (status.frames_rendered > rendered)
+                .then(|| (status.frames_rendered - rendered) as f64 / elapsed);
+            status.fps_presented = (total_presented > presented)
+                .then(|| (total_presented - presented) as f64 / elapsed);
+            *counter_sample = Some((
+                std::time::Instant::now(),
+                status.frames_rendered,
+                total_presented,
+            ));
+        }
+    } else {
+        *counter_sample = Some((
+            std::time::Instant::now(),
+            status.frames_rendered,
+            total_presented,
+        ));
+    }
+    // Raster shadow maps must not double the raytraced direct-light shadows.
+    for (entity, directional, point, original) in &mut lights {
+        let authored = original.map(|value| value.0).unwrap_or_else(|| {
+            directional
+                .as_ref()
+                .is_some_and(|light| light.shadow_maps_enabled)
+                || point
+                    .as_ref()
+                    .is_some_and(|light| light.shadow_maps_enabled)
+        });
+        if original.is_none() {
+            commands.entity(entity).insert(RasterShadows(authored));
+        }
+        let enabled = authored && state.settings.current.shadows && !rt;
+        if let Some(mut light) = directional {
+            light.shadow_maps_enabled = enabled;
+        }
+        if let Some(mut light) = point {
+            light.shadow_maps_enabled = enabled;
+        }
+    }
+    if applied.0.as_ref() == Some(config) {
+        return;
+    }
+    applied.0 = Some(config.clone());
+    let material_method = if rt {
+        bevy::material::OpaqueRendererMethod::Deferred
+    } else {
+        bevy::material::OpaqueRendererMethod::Forward
+    };
+    commands.insert_resource(if rt {
+        bevy::pbr::DefaultOpaqueRendererMethod::deferred()
+    } else {
+        bevy::pbr::DefaultOpaqueRendererMethod::forward()
+    });
+    for (_, material) in materials.iter_mut() {
+        material.opaque_render_method = material_method;
+    }
+    status.note.clear();
+    if !state.standalone && config.frame_generation != Reconstruction::Off {
+        status.note = "A geração de quadros é aplicada na janela do executável do jogo.".into();
+    }
+    status.upscaling_requested = "Desligada".into();
+    status.frame_generation_requested = "Desligada".into();
+    status.ray_tracing_active = if rt {
+        format!("{:?}", config.ray_tracing)
+    } else {
+        "Desligado".into()
+    };
+    shadow_map.size = match config.shadow_quality {
+        ShadowQuality::Medium => 2048,
+        ShadowQuality::High => 4096,
+        ShadowQuality::Ultra => 8192,
+    }
+    .min(device.limits().max_texture_dimension_2d as usize);
+    resources.point_shadow_map.size = match config.shadow_quality {
+        ShadowQuality::Medium => 512,
+        ShadowQuality::High => 1024,
+        ShadowQuality::Ultra => 2048,
+    };
+    for (entity, _, _) in &camera {
+        let mut camera = commands.entity(entity);
+        camera.insert((
+            Msaa::Off,
+            Exposure {
+                ev100: config.exposure_ev100,
+            },
+            Tonemapping::AgX,
+        ));
+        if config.bloom {
+            camera.insert(Bloom::NATURAL);
+        } else {
+            camera.remove::<Bloom>();
+        }
+        camera.remove::<(SolariLighting, Pathtracer)>();
+        if rt {
+            camera.insert(CameraMainTextureUsages::default().with(TextureUsages::STORAGE_BINDING));
+            match config.ray_tracing {
+                RayTracing::Realtime => {
+                    let (restir, primary_di_samples, secondary_di_samples, max_bounces) =
+                        match config.ray_tracing_quality {
+                            RayTracingQuality::Performance => (false, 1, 1, 4),
+                            RayTracingQuality::High => (true, 4, 2, 6),
+                            RayTracingQuality::Ultra => (true, 8, 4, 8),
+                        };
+                    camera.insert(SolariLighting {
+                        restir,
+                        primary_di_samples,
+                        secondary_di_samples,
+                        max_bounces,
+                        ..default()
+                    });
+                }
+                RayTracing::Reference => {
+                    camera.insert(Pathtracer::default());
+                }
+                _ => {}
+            }
+        }
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
+        {
+            use bevy_framegen::{FrameGeneration, Technique, Upscaling, UpscalingQuality};
+            use tdark_core::graphics::ReconstructionQuality as Q;
+            camera.remove::<(Upscaling, FrameGeneration)>();
+            let technique = |value| match value {
+                Reconstruction::Dlss => Technique::Dlss,
+                Reconstruction::Fsr => Technique::Fsr,
+                _ => Technique::Auto,
+            };
+            if config.reconstruction != Reconstruction::Off {
+                let requested = technique(config.reconstruction);
+                if let Some(available) = support.upscaling(requested) {
+                    camera.insert(Upscaling {
+                        technique: requested,
+                        quality: match config.reconstruction_quality {
+                            Q::NativeAa => UpscalingQuality::NativeAa,
+                            Q::Quality => UpscalingQuality::Quality,
+                            Q::Balanced => UpscalingQuality::Balanced,
+                            Q::Performance => UpscalingQuality::Performance,
+                            Q::UltraPerformance => UpscalingQuality::UltraPerformance,
+                        },
+                        sharpness: config.sharpness,
+                        reset: true,
+                    });
+                    status.upscaling_requested =
+                        format!("{available:?} · {:?}", config.reconstruction_quality);
+                } else {
+                    status.note = "Reconstrução solicitada indisponível nesta GPU/driver/biblioteca. Renderização nativa mantida.".into();
+                }
+            }
+            if state.standalone && config.frame_generation != Reconstruction::Off {
+                let requested = technique(config.frame_generation);
+                if let Some(available) = support.frame_generation(requested) {
+                    camera.insert(FrameGeneration {
+                        technique: requested,
+                        multiplier: 2,
+                        protect_ui: true,
+                        reset: true,
+                        ..default()
+                    });
+                    status.frame_generation_requested = format!("{available:?} 2×");
+                } else {
+                    status.note =
+                        "Geração de quadros solicitada indisponível nesta GPU/driver/biblioteca."
+                            .into();
+                }
+            }
+        }
+    }
+}

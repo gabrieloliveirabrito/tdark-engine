@@ -1,0 +1,6 @@
+target/
+.tdark/
+dist/
+assets/
+Cargo.lock
+*.log

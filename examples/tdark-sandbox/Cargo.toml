@@ -1,0 +1,38 @@
+[package]
+name = "tdark-sandbox"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[patch.crates-io]
+bevy_render = { path = "../../vendor/bevy_render" }
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "tdark-sandbox"
+path = "src/main.rs"
+required-features = ["runtime"]
+
+[features]
+default = []
+runtime = ["dep:tdark-desktop"]
+
+[dependencies]
+tdark-core = { path = "../../crates/core" }
+tdark-desktop = { path = "../../crates/desktop", optional = true }
+
+[profile.dev]
+opt-level = 1
+debug = 1
+[profile.dev.package."*"]
+opt-level = 2
+[profile.release]
+lto = "thin"
+codegen-units = 1
+debug = 1
+strip = "debuginfo"

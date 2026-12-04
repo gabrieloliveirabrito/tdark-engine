@@ -1,0 +1,3 @@
+#!/bin/sh
+python scripts/sync_instructions.py --check || exit 1
+git diff --cached --check

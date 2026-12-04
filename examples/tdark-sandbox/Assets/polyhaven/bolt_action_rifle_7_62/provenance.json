@@ -1,0 +1,83 @@
+{
+  "source": "https://polyhaven.com/a/bolt_action_rifle_7_62",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "resolution": "2k",
+  "modifications": "None. Original geometry and PBR maps preserved.",
+  "downloads": {
+    "bolt_action_rifle_7_62_2k.gltf": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_2k.gltf",
+      "md5": "81de79907f764e957e90c763259f123a",
+      "size": 15369
+    },
+    "textures/bolt_action_rifle_7_62_accesories_nor_gl_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_accesories_nor_gl_2k.jpg",
+      "md5": "52447c39e8d34d88e9e7ab68a357765e",
+      "size": 4148604
+    },
+    "textures/bolt_action_rifle_7_62_accesories_diff_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_accesories_diff_2k.jpg",
+      "md5": "9ea79aa2f29b7407be9a7d55408b1b7c",
+      "size": 3369952
+    },
+    "textures/bolt_action_rifle_7_62_accesories_arm_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_accesories_arm_2k.jpg",
+      "md5": "ef935481c60516ab5d1179b4ab4bf949",
+      "size": 3784622
+    },
+    "textures/bolt_action_rifle_7_62_nor_gl_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_nor_gl_2k.jpg",
+      "md5": "ab4948c5fe878f99c7b78d459d8ce810",
+      "size": 2610578
+    },
+    "textures/bolt_action_rifle_7_62_diff_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_diff_2k.jpg",
+      "md5": "ceb54adfb834f0db86118f0ccc11fc99",
+      "size": 3415930
+    },
+    "textures/bolt_action_rifle_7_62_arm_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/bolt_action_rifle_7_62/bolt_action_rifle_7_62_arm_2k.jpg",
+      "md5": "46ebb7c87ed459c8650220201639d6c9",
+      "size": 3442254
+    },
+    "bolt_action_rifle_7_62.bin": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/bolt_action_rifle_7_62/bolt_action_rifle_7_62.bin",
+      "md5": "8fe1b75cc0ffe2e527dd9b66bc0d9517",
+      "size": 736616
+    }
+  },
+  "files": {
+    "bolt_action_rifle_7_62.bin": {
+      "bytes": 736616,
+      "sha256": "c9a32b6471ef08b6d901f9c1865a31c22d37b254a3f772a3c3348d0fa8203ed0"
+    },
+    "bolt_action_rifle_7_62_2k.gltf": {
+      "bytes": 15369,
+      "sha256": "d9e9290e531c9a04ddfe3281ba73501a4f2a640f1ff150a12d2cb879b8d43ae3"
+    },
+    "textures/bolt_action_rifle_7_62_accesories_arm_2k.jpg": {
+      "bytes": 3784622,
+      "sha256": "39f7a89d3617903948a97bcc7c339b285edbc727c1d265066ed43f85b6658538"
+    },
+    "textures/bolt_action_rifle_7_62_accesories_diff_2k.jpg": {
+      "bytes": 3369952,
+      "sha256": "92e851b49dd7352e0a22c6c643f61a8bcb64c92877e4fcdfab26811fa5dbcbd2"
+    },
+    "textures/bolt_action_rifle_7_62_accesories_nor_gl_2k.jpg": {
+      "bytes": 4148604,
+      "sha256": "384c30a68b6d26c06520aca240782e1d1c6a8242c6821eceb1cda3bfdfcced5b"
+    },
+    "textures/bolt_action_rifle_7_62_arm_2k.jpg": {
+      "bytes": 3442254,
+      "sha256": "8a542b1488d21ed66042b0e632217cd2aa1fda6fa75fd4936467ed1205ee397b"
+    },
+    "textures/bolt_action_rifle_7_62_diff_2k.jpg": {
+      "bytes": 3415930,
+      "sha256": "dffc7b47305ca8d0d6e813ca8284d118e78dec4db27f98baee249401da081af3"
+    },
+    "textures/bolt_action_rifle_7_62_nor_gl_2k.jpg": {
+      "bytes": 2610578,
+      "sha256": "fe3725ff044b4001d322a177c3d5d2738c0bc3a9c1b432bd0febc7cccf8f99d1"
+    }
+  }
+}

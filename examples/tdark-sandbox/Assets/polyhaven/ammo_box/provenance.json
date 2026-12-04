@@ -1,0 +1,56 @@
+{
+  "source": "https://polyhaven.com/a/ammo_box",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "resolution": "2k",
+  "modifications": "None. Original geometry and PBR maps preserved.",
+  "downloads": {
+    "ammo_box_2k.gltf": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/ammo_box/ammo_box_2k.gltf",
+      "md5": "eda5b37048bf85a67cc9a6b54cb1bfd6",
+      "size": 8802
+    },
+    "textures/ammo_box_nor_gl_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ammo_box/ammo_box_nor_gl_2k.jpg",
+      "md5": "79311592e98a4beef35601cfb65faa44",
+      "size": 1162417
+    },
+    "textures/ammo_box_diff_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ammo_box/ammo_box_diff_2k.jpg",
+      "md5": "48532e7e5cb2c2584cb2e052ab13e8da",
+      "size": 1628874
+    },
+    "textures/ammo_box_arm_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/ammo_box/ammo_box_arm_2k.jpg",
+      "md5": "6706ca5b13e01dd5b7a279fe1e3cc240",
+      "size": 2013349
+    },
+    "ammo_box.bin": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/ammo_box/ammo_box.bin",
+      "md5": "f2a5108dc8a9ddd8b60283d6a9d30c9a",
+      "size": 153588
+    }
+  },
+  "files": {
+    "ammo_box.bin": {
+      "bytes": 153588,
+      "sha256": "7f7211c643fe5fc4e7ec033e644e4fdea18188e15bc55a27972b72e6ff7e1d03"
+    },
+    "ammo_box_2k.gltf": {
+      "bytes": 8802,
+      "sha256": "f8dfec6fbc95e3cb86aa87e28333cda6fec0a89aa9d6d47425f34da44030672b"
+    },
+    "textures/ammo_box_arm_2k.jpg": {
+      "bytes": 2013349,
+      "sha256": "26b0ae21903beadd4c85957774e4bf0269fafdd62142e57dc415bf9f2ede688d"
+    },
+    "textures/ammo_box_diff_2k.jpg": {
+      "bytes": 1628874,
+      "sha256": "a5782ad5b5466e9586b5ed2cbb5cd8db37d6527fafcd2adbdfde4d1aa7e29572"
+    },
+    "textures/ammo_box_nor_gl_2k.jpg": {
+      "bytes": 1162417,
+      "sha256": "34cd0856aeeeadca304ad8cc229ab847c4cedb824f728a10d482f4c8d11463e3"
+    }
+  }
+}

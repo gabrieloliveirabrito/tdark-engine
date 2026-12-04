@@ -1,0 +1,19 @@
+{
+  "source": "https://kenney.nl/assets/animated-characters-protagonists",
+  "license": "CC0-1.0",
+  "pack": "Animated Characters Protagonists 1.2",
+  "downloaded": "2026-12-03",
+  "archive_sha256": "d9c585786aee0bb428554849c0d8b9e562b7f9bfe318411633bd07d43b8daf9f",
+  "original_glb_sha256": "0220ea93dfdb92cecf475657c35a1fb61ca7f4140465afe028e43762055e96ad",
+  "modification": "Assign the pack's adventurer.png to the original GLB material. Rig and animation buffers unchanged.",
+  "scene_normalization": {
+    "original_height": 3.7646860165987164,
+    "target_height_metres": 1.8,
+    "uniform_scale": 0.47812752300290035
+  },
+  "files": {
+    "walk-adventurer.glb": "346df3cbca01b0af2b76308e1539b37a1116aefc149990de3880de411c286eef",
+    "adventurer.png": "548cb35f9216ffa0e38530a79e1a383cec13b241dd114125e054145bc1abe375",
+    "License.txt": "f7b073ad629a0ca6da2fe2a1bfe0a5cbcf8f5fab7c364628189135737a7bf1f3"
+  }
+}

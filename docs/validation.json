@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-03",
+  "platform": "Windows x64 / Vulkan / RTX 4050",
+  "rust_tests_passed": 15,
+  "synchronization_tests_passed": 3,
+  "clippy": "passed",
+  "rustfmt": "passed",
+  "wasm_core_check": "passed",
+  "interactive_desktop": "pending - Windows locked",
+  "packages": [
+    {
+      "name": "tdark-0.1.0-windows-amd64-symbols.zip",
+      "bytes": 112912015,
+      "sha256": "5caa27cf7eb2219b305169dcd441ed60ecba6a71d5f33417aa80e5d92d4eeb92"
+    },
+    {
+      "name": "tdark-0.1.0-windows-amd64.zip",
+      "bytes": 40690139,
+      "sha256": "6867a179d622d5f3b965f2baade2a530936f080fd186dac2fbd44ef6c45207c5"
+    }
+  ]
+}

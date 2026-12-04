@@ -1,0 +1,24 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "TDark: sincronizar instruções ao editar",
+      "type": "process",
+      "command": "python",
+      "args": ["-u", "scripts/sync_instructions.py", "--watch"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "runOptions": {"runOn": "folderOpen", "instanceLimit": 1},
+      "isBackground": true,
+      "presentation": {"reveal": "silent", "panel": "dedicated"},
+      "problemMatcher": []
+    },
+    {
+      "label": "TDark: abrir editor",
+      "type": "process",
+      "command": "python",
+      "args": ["scripts/dev.py"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    }
+  ]
+}
