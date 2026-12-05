@@ -1,0 +1,7 @@
+---
+description: "Scripts, Play/Pause/Stop e estado autoral."
+globs: "crates/desktop/src/game_module.rs,crates/desktop/src/preview.rs,crates/core/src/clock.rs,crates/core/src/simulation.rs"
+alwaysApply: false
+---
+
+Ao trabalhar em play mode e runtime, leia e siga `SPECS/006-play-e-runtime.md`.

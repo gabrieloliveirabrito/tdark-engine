@@ -18,14 +18,21 @@ use bevy::{
         prelude::{RaytracingMesh3d, SolariLighting},
     },
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::sync::{Arc, Mutex};
 use tdark_core::graphics::{
     GraphicsSettings, RayTracing, RayTracingQuality, Reconstruction, ShadowQuality,
 };
 
-#[derive(Resource, Default, Clone, Serialize)]
+#[derive(Resource, Default, Clone, Serialize, Deserialize)]
 pub struct GraphicsStatus {
+    pub vegetation: crate::foliage::VegetationStats,
+    pub terrain_materials: crate::soil::SoilStats,
+    pub frame_interval_ms: f64,
+    pub recent_max_frame_interval_ms: f64,
+    pub cpu_stage_ms: Vec<(String, f64)>,
+    pub surface_acquire_ms: f64,
+    pub surface_timeouts: u64,
     pub gpu: String,
     pub backend: String,
     pub fsr_available: bool,
@@ -52,7 +59,7 @@ pub struct GraphicsStatus {
     pub camera_position: [f32; 3],
     pub pipeline_health: PipelineHealth,
 }
-#[derive(Default, Clone, Serialize)]
+#[derive(Default, Clone, Serialize, Deserialize)]
 pub struct PipelineHealth {
     pub ready: usize,
     pub pending: usize,
@@ -61,10 +68,13 @@ pub struct PipelineHealth {
 #[derive(Resource, Default, Clone)]
 pub struct SharedPipelineHealth(Arc<Mutex<PipelineHealth>>);
 pub fn configure_diagnostics(app: &mut App) {
+    let surfaces = bevy::render::view::window::SurfaceAcquisitionTimings::default();
+    app.insert_resource(surfaces.clone());
     let shared = SharedPipelineHealth::default();
     app.insert_resource(shared.clone());
     if let Some(render) = app.get_sub_app_mut(bevy::render::RenderApp) {
         render
+            .insert_resource(surfaces)
             .insert_resource(shared)
             .add_systems(bevy::render::Render, collect_pipeline_health);
     }
@@ -72,12 +82,23 @@ pub fn configure_diagnostics(app: &mut App) {
 fn collect_pipeline_health(
     cache: Res<bevy::render::render_resource::PipelineCache>,
     health: Res<SharedPipelineHealth>,
+    scene: Option<Res<bevy::solari::scene::RaytracingSceneBindings>>,
 ) {
     use bevy::render::render_resource::CachedPipelineState;
     let mut report = PipelineHealth::default();
+    if let Some(error) = scene
+        .as_ref()
+        .and_then(|scene| scene.geometry_error.as_ref())
+    {
+        report.errors.push(error.clone());
+    }
     for pipeline in cache.pipelines() {
         match &pipeline.state {
             CachedPipelineState::Ok(_) => report.ready += 1,
+            CachedPipelineState::Err(
+                bevy::shader::ShaderCacheError::ShaderNotLoaded(_)
+                | bevy::shader::ShaderCacheError::ShaderImportNotYetAvailable,
+            ) => report.pending += 1,
             CachedPipelineState::Err(error) => {
                 if report.errors.len() < 16 {
                     report
@@ -98,6 +119,10 @@ pub struct AppliedGraphics(Option<GraphicsSettings>);
 pub struct RasterShadows(bool);
 #[derive(SystemParam)]
 pub struct RenderResources<'w> {
+    foliage: Res<'w, crate::foliage::FoliageCache>,
+    soil: Res<'w, crate::soil::SoilCache>,
+    timings: Res<'w, crate::diagnostics::CpuTimings>,
+    surface_timings: Res<'w, bevy::render::view::window::SurfaceAcquisitionTimings>,
     device: Res<'w, RenderDevice>,
     adapter: Res<'w, RenderAdapterInfo>,
     pipeline_health: Res<'w, SharedPipelineHealth>,
@@ -125,7 +150,11 @@ pub fn prepare_raytracing_meshes(
             Has<bevy::mesh::skinning::SkinnedMesh>,
             Option<&RaytracingMesh3d>,
         ),
-        Without<crate::selection::SelectionMesh>,
+        (
+            Without<crate::selection::SelectionMesh>,
+            Without<crate::foliage::Foliage>,
+            Without<crate::reflections::ReflectionProxy>,
+        ),
     >,
 ) {
     for event in events.read() {
@@ -134,9 +163,10 @@ pub fn prepare_raytracing_meshes(
         }
     }
     let enabled = state.settings.current.graphics.ray_tracing != RayTracing::Off
+        && !(state.game_view && state.preview.is_some())
         && device
             .features()
-            .contains(SolariPlugins::required_wgpu_features());
+            .contains(SolariPlugins::required_wgpu_features_for(device.features()));
     if !enabled {
         for (entity, _, _, ray) in &entities {
             if ray.is_some() {
@@ -234,7 +264,7 @@ pub fn apply(
         Or<(With<DirectionalLight>, With<PointLight>)>,
     >,
     mut shadow_map: ResMut<DirectionalLightShadowMap>,
-    mut window: Single<&mut Window>,
+    mut window: Single<&mut Window, With<bevy::window::PrimaryWindow>>,
     mut counter_sample: Local<Option<(std::time::Instant, u64, u64)>>,
     mut report: Local<(bool, Option<std::path::PathBuf>, Option<std::time::Instant>)>,
     mut materials: ResMut<Assets<StandardMaterial>>,
@@ -245,6 +275,15 @@ pub fn apply(
         bevy_framegen::FrameGenerationStats,
     >,
 ) {
+    let _timer = resources.timings.measure("graphics");
+    status.frame_interval_ms = f64::from(state.cpu_ms);
+    status.recent_max_frame_interval_ms =
+        state.frame_times.iter().copied().fold(0., f32::max).into();
+    status.cpu_stage_ms = resources.timings.snapshot();
+    if let Ok(metrics) = resources.surface_timings.0.try_lock() {
+        status.surface_acquire_ms = metrics.0;
+        status.surface_timeouts = metrics.1;
+    }
     let device = &resources.device;
     let adapter = &resources.adapter;
     let pipeline_health = &resources.pipeline_health;
@@ -302,19 +341,23 @@ pub fn apply(
             .2
             .is_none_or(|time| time.elapsed().as_secs_f32() >= 1.)
     {
+        let _timer = resources.timings.measure("report_write");
         let _ = tdark_core::io::atomic_write(path, &*status);
         report.2 = Some(std::time::Instant::now());
     }
     status.backend = format!("{:?}", adapter.backend);
+    status.vegetation = resources.foliage.stats.clone();
+    status.terrain_materials = resources.soil.stats.clone();
     status.ray_tracing_available = device
         .features()
-        .contains(SolariPlugins::required_wgpu_features());
+        .contains(SolariPlugins::required_wgpu_features_for(device.features()));
     status.ray_tracing_missing_features = if status.ray_tracing_available {
         String::new()
     } else {
         format!(
             "{:?}",
-            SolariPlugins::required_wgpu_features().difference(device.features())
+            SolariPlugins::required_wgpu_features_for(device.features())
+                .difference(device.features())
         )
     };
     #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -337,7 +380,9 @@ pub fn apply(
             config.reconstruction,
             Reconstruction::Auto | Reconstruction::Dlss
         );
-    status.reconstruction_active = if status.denoising_active {
+    status.reconstruction_active = if !rt && config.reconstruction == Reconstruction::Off {
+        "TAA nativo".into()
+    } else if status.denoising_active {
         "DLSS Ray Reconstruction · passe GPU observado".into()
     } else if !reference
         && matches!(
@@ -431,16 +476,40 @@ pub fn apply(
     }) {
         return;
     }
+    // The other API owns the visible Game image. Release unused large shadow
+    // targets in this renderer while retaining the scene and its simulation.
+    let suspend_scene =
+        (state.preview.is_some() && state.game_view) || (state.render_worker && !state.game_view);
+    shadow_map.size = (if suspend_scene {
+        256
+    } else {
+        match config.shadow_quality {
+            ShadowQuality::Medium => 2048,
+            ShadowQuality::High => 4096,
+            ShadowQuality::Ultra => 8192,
+        }
+    })
+    .min(device.limits().max_texture_dimension_2d as usize);
+    resources.point_shadow_map.size = if suspend_scene {
+        128
+    } else {
+        match config.shadow_quality {
+            ShadowQuality::Medium => 512,
+            ShadowQuality::High => 1024,
+            ShadowQuality::Ultra => 2048,
+        }
+    };
     if applied.0.as_ref() == Some(config) {
         return;
     }
     applied.0 = Some(config.clone());
-    let material_method = if rt {
+    let deferred = rt || config.raster_reflections.ssr;
+    let material_method = if deferred {
         bevy::material::OpaqueRendererMethod::Deferred
     } else {
         bevy::material::OpaqueRendererMethod::Forward
     };
-    commands.insert_resource(if rt {
+    commands.insert_resource(if deferred {
         bevy::pbr::DefaultOpaqueRendererMethod::deferred()
     } else {
         bevy::pbr::DefaultOpaqueRendererMethod::forward()
@@ -465,19 +534,12 @@ pub fn apply(
     } else {
         "Desligado".into()
     };
-    shadow_map.size = match config.shadow_quality {
-        ShadowQuality::Medium => 2048,
-        ShadowQuality::High => 4096,
-        ShadowQuality::Ultra => 8192,
-    }
-    .min(device.limits().max_texture_dimension_2d as usize);
-    resources.point_shadow_map.size = match config.shadow_quality {
-        ShadowQuality::Medium => 512,
-        ShadowQuality::High => 1024,
-        ShadowQuality::Ultra => 2048,
-    };
     for (entity, _, _) in &camera {
         let mut camera = commands.entity(entity);
+        camera.remove::<bevy::anti_alias::taa::TemporalAntiAliasing>();
+        if !rt && config.reconstruction == Reconstruction::Off {
+            camera.insert(bevy::anti_alias::taa::TemporalAntiAliasing::default());
+        }
         camera.insert((
             Msaa::Off,
             Exposure {
@@ -491,6 +553,19 @@ pub fn apply(
             camera.remove::<Bloom>();
         }
         camera.remove::<(SolariLighting, Pathtracer)>();
+        if !rt && config.raster_reflections.ssr {
+            camera.insert((
+                bevy::pbr::ScreenSpaceReflections {
+                    min_perceptual_roughness: 0. ..0.001,
+                    ..default()
+                },
+                bevy::core_pipeline::prepass::DepthPrepass,
+                bevy::core_pipeline::prepass::DeferredPrepass,
+                bevy::core_pipeline::prepass::MotionVectorPrepass,
+            ));
+        } else {
+            camera.remove::<bevy::pbr::ScreenSpaceReflections>();
+        }
         if rt {
             camera.insert(CameraMainTextureUsages::default().with(TextureUsages::STORAGE_BINDING));
             match config.ray_tracing {

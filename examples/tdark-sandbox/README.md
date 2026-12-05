@@ -7,6 +7,7 @@ O core e o editor não contêm as classes específicas deste jogo.
 - `src/gameplay/ally.rs`: comportamento do aliado.
 - `src/gameplay/door.rs`: definição da porta com junta.
 - `src/gameplay/fps.rs`: rifle, recarga, disparo por raycast, alvos e HUD.
+- `src/gameplay/soldier.rs`: soldado armado com perseguição, tiro, recarga e reaparecimento.
 - `Assets/Scenes/fps.json`: cena inicial do campo de treino.
 - `Assets/Scenes/reflections.json`: comparação controlada de reflexos fora da câmera.
 - `Assets/Scenes/sandbox.json`: diagnóstico físico com primitivas.
@@ -25,9 +26,16 @@ Execute `scripts/prepare_quality_showcase.py` para obter os assets e
 `scripts/create_showcase_scene.py` para recriar a galeria. O ambiente final do
 jogo, os personagens e o ajuste visual ainda estão em desenvolvimento.
 
-O FPS usa o rifle e a caixa de munição originais CC0 da Poly Haven, com mapas
-PBR de 2K, e os capacetes Khronos como alvos. Os hashes e as licenças ficam junto
-dos arquivos. Consulte [os controles e os limites do FPS](../../docs/FPS.md).
+O FPS usa o M4 animado com braços de BarcodeGames e o Modern Tactical Soldier
+de ItsKrish7, ambos CC BY 4.0. O soldado original é estático: o rig e os movimentos
+de rifle foram adaptados do humanoide existente. A arena tem 96 × 96 m, muros,
+coberturas e retorno ao SpawnPoint abaixo de Y = −12 m. Créditos e adaptações
+estão em [ASSET-CREDITS.md](ASSET-CREDITS.md); hashes e licenças acompanham os
+arquivos. Consulte [os controles e os limites do FPS](../../docs/FPS.md).
+
+`scripts/prepare_sketchfab_fps.py` converte os pacotes fornecidos pelo usuário
+usando Blender. `scripts/install_sketchfab_fps.py` conecta os modelos e as
+durações reais dos clipes à cena e ao prefab, sem compilar Rust.
 
 `scripts/prepare_fps_scenes.py` adiciona ou atualiza as luminárias preservando
 os outros objetos da cena existente. `--replace` recria as duas cenas inteiras

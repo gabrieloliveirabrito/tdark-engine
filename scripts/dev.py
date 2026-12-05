@@ -9,6 +9,6 @@ subprocess.run(["git", "config", "core.hooksPath", ".githooks"], cwd=root, check
 watcher = subprocess.Popen([sys.executable, "scripts/sync_instructions.py", "--watch"], cwd=root)
 try:
     subprocess.run(["cargo", "build", "-p", "tdark-desktop", "--bins"], cwd=root, check=True)
-    subprocess.run([str(root / "target/debug/tdark-editor")], cwd=root, check=True)
+    subprocess.run([str(root / "target/debug/tdark-editor"), *sys.argv[1:]], cwd=root, check=True)
 finally:
     watcher.terminate()

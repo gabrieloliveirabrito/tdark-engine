@@ -1,0 +1,7 @@
+---
+description: "Leituras pontuais, autorização e limites de execução."
+globs: ""
+alwaysApply: false
+---
+
+Ao trabalhar em economia de contexto e validação, leia e siga `SPECS/012-economia-e-validacao.md`.

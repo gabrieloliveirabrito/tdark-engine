@@ -77,14 +77,18 @@ impl Prefab {
         let scene = Scene {
             version: 1,
             name: "Prefab".into(),
+            world_bounds: None,
             environment: Default::default(),
             terrain: Terrain {
                 size: 1,
                 heights: vec![0.; 4],
                 revision: 0,
+                holes: Default::default(),
+                paint: Default::default(),
             },
             entities: self.entities.clone(),
             warnings: Vec::new(),
+            vegetation: vec![],
         };
         scene.validate()?;
         let root = scene.entity(self.root).ok_or("Raiz do prefab ausente")?;
@@ -177,6 +181,9 @@ fn remap(entity: &mut SceneEntity, ids: &BTreeMap<EntityId, EntityId>) -> Result
     }
     if let Some(socket) = &mut entity.bone_socket {
         socket.rig = map(socket.rig)?;
+    }
+    if let Some(anchor) = &mut entity.camera_anchor {
+        anchor.camera = map(anchor.camera)?;
     }
     entity.id = id;
     Ok(())

@@ -284,6 +284,11 @@ pub struct BoneSocket {
     pub rig: EntityId,
     pub bone: String,
 }
+/// An attachment rendered in a first-person camera's coordinates.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, SceneType)]
+pub struct CameraAnchor {
+    pub camera: EntityId,
+}
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, SceneType)]
 pub struct Animator {
     pub asset: String,
@@ -293,6 +298,11 @@ pub struct Animator {
     pub duration_seconds: f32,
     /// Authored contact markers in seconds, in [0, duration_seconds).
     pub foot_markers: Vec<f32>,
+    #[serde(default)]
+    pub once: bool,
+    /// Increment to replay the same clip from its beginning.
+    #[serde(default)]
+    pub restart: u64,
 }
 fn default_animation_duration() -> f32 {
     1.
@@ -424,6 +434,15 @@ pub struct SceneEntity {
     #[component]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bone_socket: Option<BoneSocket>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface_mesh: Option<crate::surface::SurfaceMesh>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub planar_reflection: Option<crate::surface::PlanarReflection>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reflection_probe: Option<crate::surface::ReflectionProbe>,
+    #[component]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub camera_anchor: Option<CameraAnchor>,
 }
 impl SceneEntity {
     pub fn primitive(kind: Primitive, position: Vec3) -> Self {
@@ -468,6 +487,10 @@ impl SceneEntity {
             player_input: None,
             ui_text: None,
             bone_socket: None,
+            surface_mesh: None,
+            planar_reflection: None,
+            reflection_probe: None,
+            camera_anchor: None,
         }
     }
     pub fn living() -> Self {
@@ -555,6 +578,13 @@ pub struct Terrain {
     #[serde(skip_serializing_if = "flat_heights")]
     pub heights: Vec<f32>,
     pub revision: u64,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub holes: std::collections::BTreeSet<u32>,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::terrain::TerrainPaint::is_empty"
+    )]
+    pub paint: crate::terrain::TerrainPaint,
 }
 fn flat_heights(heights: &[f32]) -> bool {
     heights.iter().all(|height| *height == 0.)
@@ -568,6 +598,10 @@ impl<'de> Deserialize<'de> for Terrain {
             heights: Vec<f32>,
             #[serde(default)]
             revision: u64,
+            #[serde(default)]
+            holes: std::collections::BTreeSet<u32>,
+            #[serde(default)]
+            paint: crate::terrain::TerrainPaint,
         }
         let data = Data::deserialize(deserializer)?;
         if data.size == 0 || data.size > 2048 {
@@ -590,6 +624,8 @@ impl<'de> Deserialize<'de> for Terrain {
             size: data.size,
             heights,
             revision: data.revision,
+            holes: data.holes,
+            paint: data.paint,
         })
     }
 }
@@ -599,10 +635,23 @@ impl Default for Terrain {
             size: 32,
             heights: vec![0.; 33 * 33],
             revision: 0,
+            holes: Default::default(),
+            paint: Default::default(),
         }
     }
 }
 impl Terrain {
+    pub fn is_hole(&self, x: u32, z: u32) -> bool {
+        x >= self.size || z >= self.size || self.holes.contains(&(z * self.size + x))
+    }
+    pub fn surface_height(&self, x: f32, z: f32) -> Option<f32> {
+        let half = self.size as f32 * 0.5;
+        if x < -half || z < -half || x >= half || z >= half {
+            return None;
+        }
+        (!self.is_hole((x + half).floor() as u32, (z + half).floor() as u32))
+            .then(|| self.height(x, z))
+    }
     pub fn height(&self, x: f32, z: f32) -> f32 {
         let n = self.size as usize + 1;
         let x = (x + self.size as f32 / 2.).clamp(0., self.size as f32);
@@ -708,14 +757,33 @@ impl Default for Project {
         }
     }
 }
+/// Optional safety volume for characters, in world metres. Falling below min.y
+/// returns a player to SpawnPoint (feet position), or to its initial position.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, SceneType)]
+pub struct WorldBounds {
+    pub min: Vec3,
+    pub max: Vec3,
+}
+impl Default for WorldBounds {
+    fn default() -> Self {
+        Self {
+            min: Vec3::new(-15.5, -12., -15.5),
+            max: Vec3::new(15.5, 128., 15.5),
+        }
+    }
+}
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Scene {
     pub version: u32,
     pub name: String,
     pub environment: Environment,
     pub terrain: Terrain,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub world_bounds: Option<WorldBounds>,
     pub entities: Vec<SceneEntity>,
     pub warnings: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub vegetation: Vec<crate::vegetation::VegetationLayer>,
 }
 impl Scene {
     pub fn new(project: &Project) -> Self {
@@ -739,8 +807,10 @@ impl Scene {
             name: "Nova cena".into(),
             environment: Environment::default(),
             terrain: Terrain::default(),
+            world_bounds: Some(WorldBounds::default()),
             entities: vec![spawn, player],
             warnings,
+            vegetation: vec![],
         }
     }
     pub fn entity(&self, id: EntityId) -> Option<&SceneEntity> {
@@ -785,6 +855,14 @@ impl Scene {
         walk(self, id, 0)
     }
     pub fn validate(&self) -> Result<(), String> {
+        self.environment.wind.validate()?;
+        if self
+            .environment
+            .exposure_ev100
+            .is_some_and(|ev| !ev.is_finite() || !(-6. ..=20.).contains(&ev))
+        {
+            return Err("Exposição da cena inválida".into());
+        }
         if self.version != 1 {
             return Err("Versão de cena incompatível".into());
         }
@@ -794,6 +872,14 @@ impl Scene {
             || self.terrain.heights.iter().any(|h| !h.is_finite())
         {
             return Err("Dados de terreno inválidos".into());
+        }
+        crate::vegetation::validate_layers(self)?;
+        if let Some(bounds) = &self.world_bounds
+            && (!bounds.min.is_finite()
+                || !bounds.max.is_finite()
+                || !bounds.min.cmplt(bounds.max).all())
+        {
+            return Err("Limites do mundo inválidos".into());
         }
         let mut ids = std::collections::HashSet::new();
         for e in &self.entities {
@@ -854,6 +940,14 @@ impl Scene {
                 && self.entity(source.id).is_none_or(|e| e.animator.is_none())
             {
                 return Err(format!("Referência de Animator inválida: {}", e.name));
+            }
+            if let Some(anchor) = &e.camera_anchor
+                && (anchor.camera == e.id
+                    || self
+                        .entity(anchor.camera)
+                        .is_none_or(|target| target.camera.is_none()))
+            {
+                return Err(format!("CameraAnchor inválido: {}", e.name));
             }
             if let Some(socket) = &e.bone_socket
                 && (socket.rig == e.id
@@ -959,7 +1053,10 @@ impl Scene {
         }
         if selected.is_none() {
             self.environment = runtime.environment.clone();
+            self.environment.wind_seconds = 0.;
+            self.environment.wind_transition = None;
             self.terrain = runtime.terrain.clone();
+            self.vegetation = runtime.vegetation.clone();
         }
     }
 }

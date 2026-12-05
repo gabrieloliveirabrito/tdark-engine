@@ -1,5 +1,151 @@
 # Cobertura do plano
 
+## Terreno, vegetação e Game embutida — 4 de dezembro de 2026
+
+Esta seção substitui os limites da antiga **Prévia em janela** descrita abaixo.
+O FPS existente e suas alterações anteriores foram preservados. O novo exemplo
+é `examples/tdark-sandbox/Assets/Scenes/vegetation.json`, de 128 × 128 m.
+
+- As 15 variantes do pacote fornecido foram convertidas com geometria preservada,
+  pivô na base, PBR, recorte alfa, AO e pesos de vento. Catálogo, origem, hashes e
+  crédito CC BY 4.0 de LOLIPOP acompanham os arquivos. Os três solos usam fontes
+  Poly Haven 2K, CC0, com hashes e atribuição registrados no projeto.
+- O terreno tem pincéis de elevar/rebaixar, suavizar/nivelar, abrir/restaurar
+  aberturas e pintar até quatro camadas PBR. Materiais são preparados em segundo
+  plano por setor de até 8 m; o bake padrão é 256 px, ajustável até 1024 px.
+- Vegetação é uma receita determinística com densidade, espécies e sementes,
+  derivada em setores, sem um objeto persistente por tufo. Pintar, apagar,
+  preencher, desfazer e refazer usam o histórico da cena. Revalidação depende
+  da geometria e dos materiais locais, incluindo transformações da superfície.
+- Apoio, proximidade de aberturas, declive, altitude, cobertura interior e espaço
+  livre para a planta são verificados. Pintura verifica visibilidade do piso a
+  partir da câmera. A superfície e a altura de referência impedem reprojeção em
+  outro andar. Baixadas abertas não são proibidas apenas por sua elevação.
+- Aberturas removem os triângulos de renderização, colisão e navegação do terreno.
+  Cavernas usam malhas estáticas com colisão triangular. Não há editor volumétrico
+  nem navmesh sobre o piso das cavernas; a navegação atual continua no heightfield.
+- Vento tem configuração serializada, alteração e transição pela API pública.
+  Seu tempo segue a simulação e congela na pausa. Raster, profundidade/sombras,
+  vetores de movimento e geometria de RT recebem a deformação. Bounds raster
+  incluem a excursão do vento; folhas usam teste alfa nos raios e redução gradual
+  por distância. Transições não invalidam todos os materiais a cada quadro.
+- SSR usa renderização deferred; planos usam câmera refletida com recorte e
+  projeção; probes locais capturam uma face por quadro e publicam o cubo completo.
+  Capturas HDR aplicam exposição no consumidor. Há controles de resolução e
+  ativação das técnicas. A cena pode definir exposição sem alterar outros mapas.
+- **API do Game** mantém o editor em Vulkan e pode enviar a renderização a um
+  auxiliar DX12 offscreen. Simulação, scripts e áudio continuam únicos no editor.
+  Quadros usam memória compartilhada com confirmação de liberação, numeração e
+  rejeição de dimensões antigas após resize. A mira usa a câmera do quadro
+  recebido. O auxiliar é encerrado ao parar ou voltar à API do editor.
+- O protocolo do módulo Rust passou à ABI 3: snapshots transportam alterações
+  da cena, evitando serializar terreno e todas as máscaras a cada quadro.
+  Código alterado recompila em segundo plano; Jogar não chama Cargo.
+
+**Limites técnicos:** SSR depende do conteúdo em tela. Probes têm paralaxe e
+latência de atualização, e suas seis faces podem representar instantes diferentes.
+O orçamento atual atualiza um plano e uma face de probe por quadro. Bounds de
+obstáculos primitivos para plantio são conservadores; malhas SurfaceMesh usam
+triângulos. O transporte DX12 faz readback e upload, com custo e atraso adicionais;
+Frame Generation fica desativado nele. FPS de apresentação e VRAM não são
+inferidos de contadores de quadros recebidos. Mipmaps/compressão por alvo e
+validação em outras GPUs/SOs continuam pendentes.
+
+Os testes de regressão novos cobrem baixadas/buracos, cavernas/altura, pisos
+sobrepostos, repetibilidade/revalidação, pausa/transição do vento e snapshots
+incrementais. Foram compilados, sem executar testes Rust, conforme as instruções.
+A evidência nativa e as medições finais serão registradas nesta seção.
+
+## FPS permanente, janelas nativas e prévia por API — 4 de dezembro de 2026
+
+Registro histórico do lote anterior: a prévia externa foi substituída pelo
+transporte para Game descrito acima. As demais evidências deste lote permanecem.
+
+O editor inicia maximizado e mostra FPS no canto inferior direito, inclusive
+no seletor de projetos, na edição e no Play. A média usa os intervalos do
+relógio real, sem o limite de delta da simulação; não representa FPS gerado.
+Hierarquia, Inspetor, Biblioteca, Console e Assets abertos podem ser enviados
+para janelas nativas pelo menu da aba. Encaixar ou fechar a janela devolve a
+aba à área principal. A atualização gráfica agora identifica explicitamente
+a janela primária, mantendo diagnóstico e configuração com vários painéis.
+
+O editor usa Vulkan por padrão no Windows/Linux e Metal no macOS. A API salva
+do jogo não muda sua interface. **Prévia em janela** cria um processo com
+renderer independente e permite experimentar DX12 sem reiniciar o editor.
+O processo recebe snapshots atômicos da cena e das configurações e carrega uma
+cópia do módulo já pronto; abrir a prévia não compila scripts. Fechar o editor
+também encerra a prévia que ele abriu. O Play existente continua embutido.
+
+A execução nativa comprovou inicialização maximizada, contador sem Desempenho
+aberto, Play com FPS, Inspetor destacado e encaixado, Console destacado e
+devolvido ao fechar sua janela, além de jogo DX12 com arma/cenário/HUD enquanto
+o editor manteve Vulkan. DX12 detectou DLSS e FSR na RTX 4050; o relatório
+registrou solicitação DLSS Balanced e contadores de geração de quadros. Isso
+não comprova a qualidade de todos os modos de reconstrução/FG. A dependência
+ainda não fornece `BUFFER_BINDING_ARRAY` em DX12, bloqueando Solari RT e Path
+Tracing. A sessão simultânea também apresentou lentidão e timeouts de
+swapchain no editor sob carga; o perfil mostrou custo elevado das sombras
+raster Ultra. Não há comparação controlada de desempenho nem paridade DX12.
+
+**Limites:** a prévia é uma janela própria, ainda sem um renderer DX12 dentro
+da aba Game. Scene/Game e os diálogos auxiliares permanecem na janela principal.
+Arraste de assets entre contextos de janelas diferentes e outros sistemas
+operacionais não foram validados. Evidências em `captures/editor-windows-v1`.
+Compilações desktop agrupadas, formatação, sincronização e diff foram
+verificados; nenhum teste Rust ou clippy foi executado neste trabalho.
+
+## FPS armado e recuperação de queda — 4 de dezembro de 2026
+
+A arena passou de 32 × 32 para 96 × 96 m, com muros de quatro metros,
+coberturas e luminárias adicionais. `WorldBounds` é um contrato opcional da
+cena, editável ao selecionar Terrain e transportado pelas edições do Play.
+X/Z consideram o corpo inteiro; no FPS, o limite fica dentro dos muros.
+Abaixo de Y = −12 m, o jogador retorna ao SpawnPoint e sua queda é zerada;
+sem SpawnPoint, ou para NPCs, usa a posição inicial. A recuperação não emite
+passos pela distância teleportada nem interpola o personagem através do vazio.
+Cenas antigas sem o campo preservam seu comportamento. A névoa acompanha
+terrenos maiores para não esconder o mapa ampliado.
+
+O M4 com braços e animações de BarcodeGames foi convertido do FBX fornecido
+pelo usuário. A recarga usa os clipes reais: cerca de 3,63 s ou 3,8 s vazia.
+O Modern Tactical Soldier de ItsKrish7 é originalmente estático; recebeu
+esqueleto ajustado, transferência de pesos e movimentos de rifle do humanoide
+existente. A geometria e as texturas foram preservadas sem decimação. Créditos
+CC BY 4.0, adaptações e hashes acompanham os modelos e `ASSET-CREDITS.md`.
+O M4A1 CC0 anterior continua conectado ao socket da arma de mundo.
+
+A classe Soldier fica no projeto independente: detecção e memória da última
+posição visível, perseguição pela navmesh, tiro bloqueado por colliders,
+dano, recarga e reaparecimento. O HUD mostra vida; a morte interrompe movimento
+e tiro até o retorno do jogador. A engine ganhou reprodução única e reinício
+de clipes, e a troca de animação não recria a malha.
+
+Compilações agrupadas do editor e da biblioteca do jogo passaram. Formatação
+dos dois manifestos, sintaxe dos scripts Python, `git diff --check` e
+sincronização de instruções passaram. Não foram executados testes Rust,
+Clippy, build release ou nova validação Wasm. A série nativa
+`captures/fps-combat-v3` comprovou perseguição de aproximadamente 14,1 m,
+dano de 100 para 90 e 40, recarga, três acertos para derrotar o inimigo,
+reaparecimento, retorno de Y = −30 ao spawn e contenção de uma edição para
+X = 60 em aproximadamente X = 45,17. Terminou com código zero e sem erros de
+pipeline. A revisão aproximada revelou a inclinação do rifle no socket, que
+foi calibrado depois; o disparo visual parte de um ponto de cano aproximado.
+
+A tentativa Vulkan seguinte, `captures/fps-combat-v4`, foi interrompida por
+timeouts da swapchain/janela com outras sessões do editor/runtime abertas.
+Apenas essa sessão de captura foi encerrada. As alterações concorrentes de
+janelas/prévia foram preservadas. A série final `captures/fps-combat-v5`, em
+DirectX 12/raster, concluiu com código zero e zero erros de pipeline após a
+calibração do socket. Repetiu o fluxo completo: cerca de 14,7 m de perseguição,
+vida de 100 para 90 e 40, três acertos, recargas, reaparecimento, recuperação
+ao SpawnPoint e contenção em X aproximadamente 45,17. As advertências de RT
+indisponível em DX12 são esperadas; esse protocolo usou raster e não valida RT.
+As oito capturas reais e o relatório acompanham a descrição do procedimento.
+O ambiente de treino, mãos e equipamento do
+rig adaptado ainda precisam de acabamento artístico; a arena ampliada não
+recebeu revisão noturna ou avaliação auditiva, e sons de tiro não foram
+acrescentados. As capturas não são benchmark de desempenho.
+
 ## Seleção, biblioteca e Path Tracing — 4 de dezembro de 2026
 
 A seleção ganhou uma câmera de composição independente da iluminação, com
@@ -200,3 +346,10 @@ dos arquivos atuais. Os builds e capturas recentes estão descritos acima.
 - Build Release Windows x64 concluído e empacotado com PDBs em ZIP separado. O runtime foi executado sem argumentos de projeto/cena em uma pasta de exportação e renderizou o cenário específico desse pacote.
 - O teste `examples/tdark-sandbox/scripts/validate_footsteps.py` executa o runtime Release real, atravessa madeira/metal/pedra e decodifica as seis amostras selecionadas. Não representa audição humana. O relatório fica em `docs/captures/audio-events.json`.
 - As sequências visuais incluem amanhecer/noite, inspetor, Play, pausa, navmesh e pisos por superfície. A composição do viewport HDR com a UI está corrigida. Iterações anteriores e a validação do executável exportado estão preservadas.
+
+
+## 2026-12-05 — Instruções modulares
+
+- Estado: funcional (organização documental). Detalhes do AGENTS distribuídos em 13 SPECS, índice `SPECS.md` e regras Cursor 001–013; entradas curtas sincronizadas pelo script existente. Novos temas entram no próximo número, sem renumeração.
+- Economia: leitura de contexto limitada ao AGENTS; nenhuma captura, teste, build ou formatação. Restrições registradas nas entradas e SPECS 011/012.
+- Evidência: geração com `python scripts/sync_instructions.py --source AGENTS.md` concluída; conferência de quantidade e destinos dos ponteiros no AGENTS. Aplicação contextual pelo Cursor não foi executada nesta tarefa; nenhum bloqueio documental identificado.

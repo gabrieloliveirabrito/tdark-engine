@@ -1,10 +1,10 @@
 use super::{
-    allocator::RetainedBindingArray, lights::GpuLightSource, RaytracingSceneBindings,
-    TlasInstanceSetupPipeline,
+    RaytracingSceneBindings, TlasInstanceSetupPipeline, allocator::RetainedBindingArray,
+    lights::GpuLightSource,
 };
 use crate::scene::extract::ExtractedEnvironmentMapLight;
 use bevy_ecs::system::{Res, ResMut};
-use bevy_math::Mat3;
+use bevy_math::{Mat3, Vec3};
 use bevy_pbr::DfgLut;
 use bevy_render::{
     render_asset::RenderAssets,
@@ -222,8 +222,32 @@ impl RaytracingSceneBindings {
             "raytracing_scene_bind_group",
             layout,
             &BindGroupEntries::sequential((
-                vertex_buffers.as_slice(),
-                index_buffers.as_slice(),
+                if self.packed_geometry {
+                    bevy_render::render_resource::BindingResource::Buffer(
+                        self.vertex_arena
+                            .buffer
+                            .as_ref()
+                            .unwrap()
+                            .as_entire_buffer_binding(),
+                    )
+                } else {
+                    bevy_render::render_resource::BindingResource::BufferArray(
+                        vertex_buffers.as_slice(),
+                    )
+                },
+                if self.packed_geometry {
+                    bevy_render::render_resource::BindingResource::Buffer(
+                        self.index_arena
+                            .buffer
+                            .as_ref()
+                            .unwrap()
+                            .as_entire_buffer_binding(),
+                    )
+                } else {
+                    bevy_render::render_resource::BindingResource::BufferArray(
+                        index_buffers.as_slice(),
+                    )
+                },
                 textures.as_slice(),
                 samplers.as_slice(),
                 materials,
@@ -283,6 +307,7 @@ pub fn prepare_raytracing_scene_bind_group(
     fallback_texture: Res<FallbackImage>,
     dfg_lut: Res<DfgLut>,
     extracted_environment_map_light: Res<ExtractedEnvironmentMapLight>,
+    wind: Res<crate::scene::wind::WindMeshes>,
     render_device: Res<RenderDevice>,
     render_queue: Res<RenderQueue>,
     pipeline_cache: Res<PipelineCache>,
@@ -311,6 +336,10 @@ pub fn prepare_raytracing_scene_bind_group(
     );
     bindings.bind_group = None;
 
+    if bindings.geometry_error.is_some() {
+        return;
+    }
+
     if bindings.instances.live_count == 0 || bindings.lights.index.is_empty() {
         return;
     }
@@ -328,6 +357,7 @@ pub fn prepare_raytracing_scene_bind_group(
 
     let environment_map_light = prepare_environment_map_light(
         &extracted_environment_map_light,
+        Vec3::from_array(wind.camera_position),
         &texture_assets,
         &fallback_texture,
         &mut bindings.environment_map_light_buffer,
@@ -355,10 +385,12 @@ pub fn prepare_raytracing_scene_bind_group(
 pub struct GpuEnvironmentMapLight {
     pub light_from_world: Mat3,
     pub intensity: f32,
+    pub camera_position: Vec3,
 }
 
 fn prepare_environment_map_light<'a>(
     extracted_environment_map_light: &ExtractedEnvironmentMapLight,
+    camera_position: Vec3,
     texture_assets: &'a RenderAssets<GpuImage>,
     fallback_texture: &'a FallbackImage,
     buffer: &mut StorageBuffer<GpuEnvironmentMapLight>,
@@ -378,11 +410,12 @@ fn prepare_environment_map_light<'a>(
                     extracted_environment_map_light.rotation.inverse(),
                 ),
                 intensity: extracted_environment_map_light.intensity,
+                camera_position,
             },
         ),
         None => (
             &fallback_texture.cube.texture_view,
-            GpuEnvironmentMapLight::default(),
+            GpuEnvironmentMapLight { camera_position, ..Default::default() },
         ),
     };
 

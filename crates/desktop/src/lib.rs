@@ -1,20 +1,31 @@
 mod animation;
 mod asset_browser;
+mod camera_anchor;
+mod diagnostics;
 mod dock;
 mod environment;
+mod foliage;
+mod foliage_uniform;
 mod game_module;
 mod graphics;
 mod headless;
 pub mod importer;
+mod native_panels;
+mod preview;
 mod projects;
+mod reflections;
 mod render_probe;
 mod rig;
 mod selection;
 mod skinning;
 mod sockets;
+mod soil;
 mod state;
+mod surface_import;
+mod terrain_tools;
 mod thumbnails;
 mod ui;
+mod vegetation_review;
 mod view;
 use bevy::{
     asset::AssetPlugin,
@@ -35,6 +46,9 @@ pub fn run_game(game: tdark_core::game::GameFactory) {
 }
 fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
     let args = std::env::args().collect::<Vec<_>>();
+    let preview = args.iter().any(|arg| arg == "--game-preview");
+    let render_worker = args.iter().any(|arg| arg == "--render-worker");
+    let runtime = runtime || preview || render_worker;
     if let Some(a) = args.windows(2).find(|a| a[0] == "--headless-session") {
         if let Err(e) = headless::run(std::path::Path::new(&a[1]), game) {
             eprintln!("Runtime: {e}");
@@ -43,6 +57,38 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         return;
     }
     let mut state = EditorState::new(runtime);
+    if render_worker {
+        state.simulation = None;
+        state.launcher = false;
+        state.game_view = true;
+    }
+    if preview {
+        if state.project.code_manifest.is_some() {
+            let module = args
+                .windows(2)
+                .find(|pair| pair[0] == "--game-module")
+                .ok_or_else(|| "Prévia sem módulo de scripts pronto".to_owned())
+                .and_then(|pair| {
+                    game_module::GameModule::load(
+                        std::path::Path::new(&pair[1]),
+                        &state.project_dir,
+                    )
+                });
+            match module {
+                Ok(module) => state.game_module = Some(module),
+                Err(error) => {
+                    eprintln!("Prévia: {error}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        state.start();
+        state.simulation = None;
+        if state.session.is_none() {
+            eprintln!("Não foi possível iniciar a simulação da prévia");
+            std::process::exit(1);
+        }
+    }
     if let Some(player) = state
         .scene
         .entities
@@ -63,6 +109,17 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         std::env::consts::OS
     );
     let mut app = App::new();
+    let mut primary_window = Window {
+        title,
+        resolution: (1440, 900).into(),
+        ..default()
+    };
+    if render_worker {
+        primary_window.visible = false;
+    }
+    if !runtime {
+        primary_window.set_maximized(true);
+    }
     #[cfg(all(feature = "dlss-rr", any(target_os = "windows", target_os = "linux")))]
     app.insert_resource(bevy::anti_alias::dlss::DlssProjectId(
         bevy::asset::uuid::Uuid::from_u128(0x721a60e3d8f74b4dafb0738ab69dc6d1),
@@ -77,7 +134,15 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
             "vulkan" => GraphicsBackend::Vulkan,
             _ => GraphicsBackend::Auto,
         })
-        .unwrap_or(state.settings.current.graphics.backend);
+        .unwrap_or_else(|| {
+            if runtime {
+                state.settings.current.graphics.backend
+            } else if cfg!(target_os = "macos") {
+                GraphicsBackend::Metal
+            } else {
+                GraphicsBackend::Vulkan
+            }
+        });
     let backends = match backend {
         GraphicsBackend::DirectX12 => Backends::DX12,
         GraphicsBackend::Metal => Backends::METAL,
@@ -95,6 +160,16 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         backends: Some(backends),
         ..default()
     };
+    // DXC's DEBUG flag also requests -Od, which made the offscreen DX12 renderer
+    // over an order of magnitude slower. Keep API validation; opt into shader
+    // symbols/unoptimized shaders explicitly when debugging GPU code.
+    let shader_debug = args.iter().any(|arg| arg == "--graphics-debug")
+        || std::env::var("WGPU_DEBUG").is_ok_and(|value| value != "0" && value != "false");
+    if !shader_debug {
+        wgpu_settings
+            .instance_flags
+            .remove(bevy::render::settings::InstanceFlags::DEBUG);
+    }
     #[cfg(windows)]
     if let Some(dxc) = std::env::current_exe()
         .ok()
@@ -144,15 +219,13 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         .init_resource::<graphics::AppliedGraphics>()
         .init_resource::<render_probe::ReflectionProbe>()
         .init_resource::<render_probe::EditorReview>()
+        .init_resource::<render_probe::FpsReview>()
         .insert_resource(ClearColor(Color::srgb(0.28, 0.39, 0.53)))
         .add_plugins(
             DefaultPlugins
                 .set(WindowPlugin {
-                    primary_window: Some(Window {
-                        title,
-                        resolution: (1440, 900).into(),
-                        ..default()
-                    }),
+                    primary_window: Some(primary_window),
+                    exit_condition: bevy::window::ExitCondition::OnPrimaryClosed,
                     ..default()
                 })
                 .set(AssetPlugin {
@@ -169,7 +242,7 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         .add_plugins(bevy::solari::pathtracer::PathtracingPlugin)
         .add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin)
         .add_plugins(bevy::post_process::auto_exposure::AutoExposurePlugin)
-        .insert_resource(bevy::pbr::DefaultOpaqueRendererMethod::forward())
+        .insert_resource(bevy::pbr::DefaultOpaqueRendererMethod::deferred())
         .add_plugins(EguiPlugin::default())
         .add_systems(Startup, view::setup)
         .add_systems(EguiPrimaryContextPass, view::interface)
@@ -186,6 +259,7 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
                 environment::update_auto_exposure,
                 render_probe::capture_reflections,
                 render_probe::capture_editor_review,
+                render_probe::capture_fps,
                 view::gizmos,
                 view::animation_pause,
                 view::audio_mixer,
@@ -205,6 +279,21 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         skinning::update.after(bevy::transform::TransformSystems::Propagate),
     );
     graphics::configure_diagnostics(&mut app);
+    diagnostics::install(&mut app);
     selection::install(&mut app);
+    foliage::install(&mut app);
+    surface_import::install(&mut app);
+    vegetation_review::install(&mut app);
+    soil::install(&mut app);
+    reflections::install(&mut app);
+    preview::install(&mut app, render_worker);
+    app.add_systems(
+        Update,
+        (
+            terrain_tools::input.before(view::update),
+            terrain_tools::gizmos,
+        ),
+    );
+    native_panels::install(&mut app);
     app.run();
 }

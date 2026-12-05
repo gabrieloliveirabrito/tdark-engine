@@ -53,11 +53,17 @@ pub struct RuntimeMetrics {
     pub terrain_tiles_rebuilt: usize,
     #[serde(default)]
     pub routes_rebuilt: u64,
+    #[serde(default)]
+    pub boundary_recoveries: u64,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct EntityPose {
     pub transform: Transform,
     pub ragdoll: Vec<Transform>,
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct WorldBoundsEdit {
+    pub value: Option<crate::scene::WorldBounds>,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct SceneEdit {
@@ -68,6 +74,10 @@ pub struct SceneEdit {
     pub removed: Vec<EntityId>,
     pub terrain: Option<Terrain>,
     pub environment: Option<crate::clock::Environment>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vegetation: Option<Vec<crate::vegetation::VegetationLayer>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub world_bounds: Option<WorldBoundsEdit>,
 }
 impl SceneEdit {
     pub fn between(sequence: u64, before: &Scene, after: &Scene) -> Self {
@@ -94,6 +104,10 @@ impl SceneEdit {
             terrain: (before.terrain != after.terrain).then(|| after.terrain.clone()),
             environment: (before.environment != after.environment)
                 .then(|| after.environment.clone()),
+            vegetation: (before.vegetation != after.vegetation).then(|| after.vegetation.clone()),
+            world_bounds: (before.world_bounds != after.world_bounds).then(|| WorldBoundsEdit {
+                value: after.world_bounds.clone(),
+            }),
         }
     }
     pub fn apply(&self, scene: &mut Scene) -> Result<(), String> {
@@ -114,6 +128,12 @@ impl SceneEdit {
         }
         if let Some(e) = &self.environment {
             scene.environment = e.clone();
+        }
+        if let Some(v) = &self.vegetation {
+            scene.vegetation = v.clone();
+        }
+        if let Some(bounds) = &self.world_bounds {
+            scene.world_bounds = bounds.value.clone();
         }
         Ok(())
     }
@@ -142,6 +162,12 @@ impl SceneEdit {
         }
         if new.environment.is_some() {
             self.environment = new.environment;
+        }
+        if new.vegetation.is_some() {
+            self.vegetation = new.vegetation;
+        }
+        if new.world_bounds.is_some() {
+            self.world_bounds = new.world_bounds;
         }
         for (id, before) in new.before_entities {
             self.before_entities.entry(id).or_insert(before);
@@ -221,6 +247,65 @@ pub struct Snapshot {
     #[serde(default)]
     pub routes: BTreeMap<EntityId, NavPath>,
 }
+/// Transport only modified scene data across the script-library boundary.
+/// Terrain recipes remain owned by both endpoints instead of being serialized every frame.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SnapshotDelta {
+    pub edit: SceneEdit,
+    pub scene_version: u32,
+    pub scene_name: String,
+    pub scene_warnings: Vec<String>,
+    pub metrics: RuntimeMetrics,
+    pub footstep_events: Vec<FootstepEvent>,
+    pub animation_playback: BTreeMap<EntityId, AnimationPlayback>,
+    pub previous_poses: BTreeMap<EntityId, EntityPose>,
+    pub interpolation_alpha: f32,
+    pub paused: bool,
+    pub sample_sequence: u64,
+    pub last_edit_sequence: u64,
+    pub edit_error: Option<String>,
+    pub routes: BTreeMap<EntityId, NavPath>,
+}
+impl SnapshotDelta {
+    pub fn between(previous: &Scene, next: &Snapshot) -> Self {
+        let mut edit = SceneEdit::between(next.sample_sequence, previous, &next.scene);
+        // This channel is authoritative. Do not merge editor mutations into its private cache.
+        edit.before_entities.clear();
+        Self {
+            edit,
+            scene_version: next.scene.version,
+            scene_name: next.scene.name.clone(),
+            scene_warnings: next.scene.warnings.clone(),
+            metrics: next.metrics.clone(),
+            footstep_events: next.footstep_events.clone(),
+            animation_playback: next.animation_playback.clone(),
+            previous_poses: next.previous_poses.clone(),
+            interpolation_alpha: next.interpolation_alpha,
+            paused: next.paused,
+            sample_sequence: next.sample_sequence,
+            last_edit_sequence: next.last_edit_sequence,
+            edit_error: next.edit_error.clone(),
+            routes: next.routes.clone(),
+        }
+    }
+    pub fn apply(self, snapshot: &mut Snapshot) -> Result<(), String> {
+        self.edit.apply(&mut snapshot.scene)?;
+        snapshot.scene.version = self.scene_version;
+        snapshot.scene.name = self.scene_name;
+        snapshot.scene.warnings = self.scene_warnings;
+        snapshot.metrics = self.metrics;
+        snapshot.footstep_events = self.footstep_events;
+        snapshot.animation_playback = self.animation_playback;
+        snapshot.previous_poses = self.previous_poses;
+        snapshot.interpolation_alpha = self.interpolation_alpha;
+        snapshot.paused = self.paused;
+        snapshot.sample_sequence = self.sample_sequence;
+        snapshot.last_edit_sequence = self.last_edit_sequence;
+        snapshot.edit_error = self.edit_error;
+        snapshot.routes = self.routes;
+        Ok(())
+    }
+}
 fn blend(a: &Transform, b: &Transform, alpha: f32) -> Transform {
     let q = a.rotation_quat().slerp(b.rotation_quat(), alpha);
     let (y, x, z) = q.to_euler(glam::EulerRot::YXZ);
@@ -297,6 +382,7 @@ pub struct Simulation {
     previous_poses: BTreeMap<EntityId, EntityPose>,
     routes: BTreeMap<EntityId, NavPath>,
     failed_routes: BTreeMap<EntityId, (u64, Vec3)>,
+    initial_positions: BTreeMap<EntityId, Vec3>,
     paused: bool,
     pending_jump: bool,
     pending_interact: bool,
@@ -312,6 +398,11 @@ impl Simulation {
         let physics = Physics::new(&scene);
         let nav = NavMesh::build(&scene);
         let previous_poses = poses(&scene);
+        let initial_positions = scene
+            .entities
+            .iter()
+            .map(|entity| (entity.id, scene.world_position(entity.id)))
+            .collect();
         Self {
             game: crate::game::empty_game(),
             scene,
@@ -324,6 +415,7 @@ impl Simulation {
             previous_poses,
             routes: BTreeMap::new(),
             failed_routes: BTreeMap::new(),
+            initial_positions,
             paused: false,
             pending_jump: false,
             pending_interact: false,
@@ -374,12 +466,13 @@ impl Simulation {
         self.game.receive_input(input);
         self.game
             .before_physics(&mut self.scene, &self.physics, FIXED_DT);
+        self.physics.sync_character_poses(&self.scene);
         self.physics.sync_enabled(&self.scene);
         let player = self
             .scene
             .entities
             .iter()
-            .find(|e| e.living.is_some() && e.navigation.is_none())
+            .find(|e| e.player_input.is_some() && self.scene.enabled_in_hierarchy(e.id))
             .map(|e| e.id);
         self.previous_poses = poses(&self.scene);
         let terrain = self.physics.update_terrain(&self.scene.terrain);
@@ -388,7 +481,7 @@ impl Simulation {
         self.metrics.nav_tiles_rebuilt = nav.rebuilt.len();
         self.metrics.nav_polygons = self.nav.polygon_count();
         self.metrics.nav_revision = self.nav.revision;
-        let before = self
+        let mut before = self
             .scene
             .entities
             .iter()
@@ -402,7 +495,9 @@ impl Simulation {
                 continue;
             };
             let position = self.scene.world_position(e.id);
-            let (dir, speed, jump) = if let Some(agent) = &e.navigation {
+            let (dir, speed, jump) = if living.health <= 0. {
+                (Vec3::ZERO, 0., false)
+            } else if let Some(agent) = &e.navigation {
                 let target = agent
                     .target
                     .and_then(|id| self.scene.entity(id))
@@ -476,6 +571,9 @@ impl Simulation {
         }
         self.physics.step();
         self.physics.sync(&mut self.scene);
+        for id in self.enforce_world_bounds() {
+            before.insert(id, self.scene.world_position(id));
+        }
         self.scene.environment.tick(FIXED_DT, false);
         let surfaces = self
             .scene
@@ -496,7 +594,7 @@ impl Simulation {
             })
         });
         for e in &self.scene.entities {
-            if e.enabled
+            if self.scene.enabled_in_hierarchy(e.id)
                 && !e.ragdoll.as_ref().is_some_and(|r| r.enabled)
                 && let Some(animator) = &e.animator
             {
@@ -581,6 +679,89 @@ impl Simulation {
         self.metrics.tick += 1;
         self.metrics.contacts = self.physics.contacts.len();
     }
+    fn enforce_world_bounds(&mut self) -> Vec<EntityId> {
+        let Some(bounds) = self.scene.world_bounds.clone() else {
+            return Vec::new();
+        };
+        let spawn = self
+            .scene
+            .entities
+            .iter()
+            .find(|entity| entity.spawn_point && self.scene.enabled_in_hierarchy(entity.id))
+            .map(|entity| self.scene.world_position(entity.id));
+        let mut corrections = Vec::new();
+        for entity in &self.scene.entities {
+            if entity.body != crate::scene::BodyKind::Character
+                || !self.scene.enabled_in_hierarchy(entity.id)
+            {
+                continue;
+            }
+            let (scale, _, position) = self
+                .scene
+                .world_matrix(entity.id)
+                .to_scale_rotation_translation();
+            self.initial_positions.entry(entity.id).or_insert(position);
+            let half = entity.collider_dimensions() / entity.transform.scale * scale.abs() * 0.5;
+            let min = bounds.min + half;
+            let max = bounds.max - half;
+            if !min.cmplt(max).all() {
+                continue;
+            }
+            let fallen = position.y < bounds.min.y;
+            let next = if fallen {
+                let initial = self.initial_positions[&entity.id];
+                if entity.player_input.is_some() {
+                    spawn
+                        .map(|feet| feet + Vec3::Y * (half.y + 0.05))
+                        .unwrap_or(initial)
+                } else {
+                    initial
+                }
+            } else {
+                position
+            };
+            let next = Vec3::new(
+                next.x.clamp(min.x, max.x),
+                if fallen {
+                    next.y.clamp(min.y, max.y)
+                } else {
+                    next.y.min(max.y)
+                },
+                next.z.clamp(min.z, max.z),
+            );
+            if next != position {
+                let parent = entity
+                    .parent
+                    .map(|id| self.scene.world_matrix(id))
+                    .unwrap_or(glam::Mat4::IDENTITY);
+                corrections.push((entity.id, parent.inverse().transform_point3(next), fallen));
+            }
+        }
+        for (id, position, fallen) in &corrections {
+            if let Some(entity) = self
+                .scene
+                .entities
+                .iter_mut()
+                .find(|entity| entity.id == *id)
+            {
+                entity.transform.position = *position;
+                entity.velocity = Vec3::ZERO;
+            }
+            // Teleports must never interpolate through the void or emit walking sounds.
+            if let Some(pose) = self.previous_poses.get_mut(id) {
+                pose.transform.position = *position;
+            }
+            self.routes.remove(id);
+            self.failed_routes.remove(id);
+            if *fallen {
+                self.metrics.boundary_recoveries += 1;
+            }
+        }
+        if !corrections.is_empty() {
+            self.physics.sync_character_poses(&self.scene);
+        }
+        corrections.into_iter().map(|(id, _, _)| id).collect()
+    }
     pub fn snapshot(&mut self) -> Snapshot {
         self.sample_sequence += 1;
         Snapshot {
@@ -612,7 +793,17 @@ impl Simulation {
             return Err(e);
         }
         self.edit_error = None;
-        let changed = self.physics.reconcile(&self.scene, &next);
+        let mut changed = self.physics.reconcile(&self.scene, &next);
+        for entity in &next.entities {
+            if self
+                .scene
+                .entity(entity.id)
+                .is_none_or(|old| old.transform != entity.transform)
+                && !changed.contains(&entity.id)
+            {
+                changed.push(entity.id);
+            }
+        }
         for id in changed {
             if let Some(entity) = next.entity(id) {
                 self.previous_poses.insert(

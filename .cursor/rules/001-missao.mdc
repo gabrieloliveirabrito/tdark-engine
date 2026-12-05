@@ -1,0 +1,7 @@
+---
+description: "Direção do produto e prioridades."
+globs: "docs/PLAN.md,docs/PEDIDO.md"
+alwaysApply: false
+---
+
+Ao trabalhar em missão e prioridades, leia e siga `SPECS/001-missao.md`.

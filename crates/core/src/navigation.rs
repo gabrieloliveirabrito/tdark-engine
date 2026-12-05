@@ -531,6 +531,13 @@ fn nav_fingerprint(
     for z in cells[1].saturating_sub(pad)..=cells[3].saturating_add(pad).min(scene.terrain.size) {
         for x in cells[0].saturating_sub(pad)..=cells[2].saturating_add(pad).min(scene.terrain.size)
         {
+            scene
+                .terrain
+                .is_hole(
+                    x.min(scene.terrain.size.saturating_sub(1)),
+                    z.min(scene.terrain.size.saturating_sub(1)),
+                )
+                .hash(&mut hash);
             scene.terrain.heights[(z * (scene.terrain.size + 1) + x) as usize]
                 .to_bits()
                 .hash(&mut hash);
@@ -574,6 +581,19 @@ fn bake_tile(
     for z in cells[1].saturating_sub(pad)..cells[3].saturating_add(pad).min(scene.terrain.size) {
         for x in cells[0].saturating_sub(pad)..cells[2].saturating_add(pad).min(scene.terrain.size)
         {
+            if scene.terrain.is_hole(x, z) {
+                hazards.push(rectangle(
+                    Vec2::new(
+                        x as f32 - half - settings.radius,
+                        z as f32 - half - settings.radius,
+                    ),
+                    Vec2::new(
+                        x as f32 - half + 1. + settings.radius,
+                        z as f32 - half + 1. + settings.radius,
+                    ),
+                ));
+                continue;
+            }
             for tri in cell_triangles(&scene.terrain, x, z) {
                 if (tri[1] - tri[0])
                     .cross(tri[2] - tri[0])
@@ -596,6 +616,9 @@ fn bake_tile(
     }
     for z in cells[1]..cells[3] {
         for x in cells[0]..cells[2] {
+            if scene.terrain.is_hole(x, z) {
+                continue;
+            }
             for tri in cell_triangles(&scene.terrain, x, z) {
                 let normal = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
                 if normal.y < cosine {

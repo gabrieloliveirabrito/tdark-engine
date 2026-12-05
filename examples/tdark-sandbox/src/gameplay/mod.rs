@@ -2,12 +2,14 @@ pub mod ally;
 pub mod door;
 pub mod fps;
 pub mod monster;
+pub mod soldier;
 use tdark_core::scene::ClassDefinition;
 pub fn definitions() -> Vec<ClassDefinition> {
     let mut classes = vec![
         monster::definition(),
         ally::definition(),
         door::definition(),
+        soldier::definition(),
     ];
     classes.extend(fps::definitions());
     classes

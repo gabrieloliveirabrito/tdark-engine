@@ -1,0 +1,7 @@
+---
+description: "Crates, persistência e dependências."
+globs: "crates/*/Cargo.toml,crates/core/src/**,crates/derive/src/**,crates/services/src/**"
+alwaysApply: false
+---
+
+Ao trabalhar em arquitetura e contratos, leia e siga `SPECS/003-arquitetura.md`.

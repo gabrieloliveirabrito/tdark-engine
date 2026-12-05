@@ -1,0 +1,7 @@
+---
+description: "Manutenção das instruções, SPECS e regras numeradas."
+globs: "AGENTS.md,CLAUDE.md,SPECS.md,SPECS/**,.cursor/**,.gitignore,scripts/sync_instructions.py"
+alwaysApply: false
+---
+
+Ao trabalhar em organização e sincronização, leia e siga `SPECS/013-organizacao-e-sincronizacao.md`.

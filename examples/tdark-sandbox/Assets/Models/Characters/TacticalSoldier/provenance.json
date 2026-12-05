@@ -1,0 +1,13 @@
+{
+  "source": "https://sketchfab.com/3d-models/modern-tactical-soldier-ab88f581b1ba46f2a0bd33de06040533",
+  "title": "Modern Tactical Soldier",
+  "author": "ItsKrish7",
+  "author_url": "https://sketchfab.com/ItsKrish7",
+  "license": "CC-BY-4.0",
+  "license_url": "http://creativecommons.org/licenses/by/4.0/",
+  "archive_sha256": "3af557df9b023684f30e5118d3f6bc5a67b4cc6f62ac62c3e9ea4c6c470454fa",
+  "modifications": "Original full-detail mesh and PBR textures; normalized to 1.82 m and +Z forward; fitted skeleton, barycentric skin-weight transfer and rifle motions adapted from the existing sandbox Soldier. No decimation.",
+  "output_sha256": {
+    "TacticalSoldier.glb": "3f2950e5ee313ea6b8a6aa09869adf0b2cbd1e755c7fc56828bb4a5a73bc628e"
+  }
+}

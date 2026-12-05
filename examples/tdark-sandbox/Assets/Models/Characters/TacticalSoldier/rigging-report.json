@@ -1,0 +1,15 @@
+{
+  "vertices": 215147,
+  "bones": 69,
+  "fallback_weight_vertices": 0,
+  "motions": [
+    "Idle",
+    "Rifle idle (low ready)",
+    "Rifle walk (aiming)",
+    "Rifle fire (single)",
+    "Rifle reload"
+  ],
+  "motion_source": "../Soldier/Soldier-optimized.glb",
+  "motion_license": "../Soldier/LICENSE.txt",
+  "limitation": "Transferred skin weights and adapted poses require visual review, particularly hands and equipment."
+}

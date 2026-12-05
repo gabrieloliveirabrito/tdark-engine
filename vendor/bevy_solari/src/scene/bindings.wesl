@@ -48,8 +48,11 @@ struct Material {
     perceptual_roughness: f32,
     emissive: vec3<f32>,
     metallic: f32,
-    _padding: vec3<f32>,
+    alpha_cutoff: f32,
+    base_alpha: f32,
+    double_sided: u32,
     reflectance: f32,
+    visibility_range: vec4<f32>,
 }
 
 const TEXTURE_MAP_NONE = 0xFFFFFFFFu;
@@ -74,12 +77,21 @@ struct DirectionalLight {
 struct EnvironmentMapLight {
     light_from_world: mat3x3<f32>,
     intensity: f32,
+    camera_position: vec3<f32>,
 }
 
 const LIGHT_NOT_PRESENT_THIS_FRAME = 0xFFFFFFFFu;
 
+struct VertexArena { slab_offsets: array<u32, 500>, vertices: array<PackedVertex> }
+struct IndexArena { slab_offsets: array<u32, 500>, indices: array<u32> }
+@if(!SOLARI_PACKED_GEOMETRY)
 @group(0) @binding(0) var<storage> vertex_buffers: binding_array<VertexBuffer>;
+@if(!SOLARI_PACKED_GEOMETRY)
 @group(0) @binding(1) var<storage> index_buffers: binding_array<IndexBuffer>;
+@if(SOLARI_PACKED_GEOMETRY)
+@group(0) @binding(0) var<storage> vertex_arena: VertexArena;
+@if(SOLARI_PACKED_GEOMETRY)
+@group(0) @binding(1) var<storage> index_arena: IndexArena;
 @group(0) @binding(2) var textures: binding_array<texture_2d<f32>>;
 @group(0) @binding(3) var samplers: binding_array<sampler>;
 @group(0) @binding(4) var<storage> materials: array<Material>;
@@ -107,7 +119,11 @@ fn trace_ray(ray_origin: vec3<f32>, ray_direction: vec3<f32>, ray_t_min: f32, ra
     let ray = RayDesc(ray_flag, RAY_NO_CULL, ray_t_min, ray_t_max, ray_origin, ray_direction);
     var rq: ray_query;
     rayQueryInitialize(&rq, tlas, ray);
-    rayQueryProceed(&rq);
+    while rayQueryProceed(&rq) {
+        if accept_candidate(rayQueryGetCandidateIntersection(&rq)) {
+            rayQueryConfirmIntersection(&rq);
+        }
+    }
     return rayQueryGetCommittedIntersection(&rq);
 }
 
@@ -115,8 +131,35 @@ fn trace_ray_previous_frame(ray_origin: vec3<f32>, ray_direction: vec3<f32>, ray
     let ray = RayDesc(ray_flag, RAY_NO_CULL, ray_t_min, ray_t_max, ray_origin, ray_direction);
     var rq: ray_query;
     rayQueryInitialize(&rq, previous_frame_tlas, ray);
-    rayQueryProceed(&rq);
+    while rayQueryProceed(&rq) {
+        if accept_candidate(rayQueryGetCandidateIntersection(&rq)) {
+            rayQueryConfirmIntersection(&rq);
+        }
+    }
     return rayQueryGetCommittedIntersection(&rq);
+}
+
+fn accept_candidate(hit: RayIntersection) -> bool {
+    let material = materials[material_ids[hit.instance_custom_data]];
+    if material.alpha_cutoff < 0.0 { return true; }
+    let vertices = load_vertices(geometry_ids[hit.instance_custom_data], hit.primitive_index);
+    let bary = vec3(1.0 - hit.barycentrics.x - hit.barycentrics.y, hit.barycentrics);
+    let uv = vertices[0].uv * bary.x + vertices[1].uv * bary.y + vertices[2].uv * bary.z;
+    var alpha = material.base_alpha;
+    if material.base_color_texture_id != TEXTURE_MAP_NONE {
+        alpha *= textureSampleLevel(textures[material.base_color_texture_id], samplers[material.base_color_texture_id], uv, 0.0).a;
+    }
+    if alpha < material.alpha_cutoff { return false; }
+    if material.visibility_range.y > 0.0 {
+        let local = vertices[0].position * bary.x + vertices[1].position * bary.y + vertices[2].position * bary.z;
+        let world = (affine3_to_square(transforms[hit.instance_custom_data]) * vec4(local, 1.0)).xyz;
+        let distance = length(world - environment_map_light.camera_position);
+        let visibility = 1.0 - smoothstep(material.visibility_range.x, material.visibility_range.y, distance);
+        // Stable spatial dithering is shared by primary, shadow and reflected rays.
+        let threshold = fract(sin(dot(floor(uv * 1024.0), vec2(12.9898, 78.233))) * 43758.5453);
+        return threshold < visibility;
+    }
+    return true;
 }
 
 fn sample_texture(id: u32, uv: vec2<f32>) -> vec3<f32> {
@@ -174,10 +217,23 @@ fn resolve_material(material: Material, uv: vec2<f32>) -> ResolvedMaterial {
 
 fn resolve_ray_hit_full(ray_hit: RayIntersection) -> ResolvedRayHitFull {
     let barycentrics = vec3(1.0 - ray_hit.barycentrics.x - ray_hit.barycentrics.y, ray_hit.barycentrics);
-    return resolve_triangle_data_full(ray_hit.instance_custom_data, ray_hit.primitive_index, barycentrics);
+    var hit = resolve_triangle_data_full(ray_hit.instance_custom_data, ray_hit.primitive_index, barycentrics);
+    if !ray_hit.front_face && materials[material_ids[ray_hit.instance_custom_data]].double_sided != 0u {
+        hit.world_normal = -hit.world_normal;
+        hit.geometric_world_normal = -hit.geometric_world_normal;
+    }
+    return hit;
 }
 
 fn load_vertices(instance_geometry_ids: InstanceGeometryIds, triangle_id: u32) -> array<Vertex, 3> {
+    @if(SOLARI_PACKED_GEOMETRY) {
+        let index_offset = index_arena.slab_offsets[instance_geometry_ids.index_buffer_id] + instance_geometry_ids.index_buffer_offset;
+        let vertex_offset = vertex_arena.slab_offsets[instance_geometry_ids.vertex_buffer_id] + instance_geometry_ids.vertex_buffer_offset;
+        let indices_i = triangle_id * 3u + vec3(0u, 1u, 2u) + index_offset;
+        let indices = vec3(index_arena.indices[indices_i.x], index_arena.indices[indices_i.y], index_arena.indices[indices_i.z]) + vertex_offset;
+        return array<Vertex, 3>(unpack_vertex(vertex_arena.vertices[indices.x]), unpack_vertex(vertex_arena.vertices[indices.y]), unpack_vertex(vertex_arena.vertices[indices.z]));
+    }
+    @if(!SOLARI_PACKED_GEOMETRY) {
     let index_buffer = &index_buffers[instance_geometry_ids.index_buffer_id].indices;
     let vertex_buffer = &vertex_buffers[instance_geometry_ids.vertex_buffer_id].vertices;
 
@@ -189,6 +245,7 @@ fn load_vertices(instance_geometry_ids: InstanceGeometryIds, triangle_id: u32) -
         unpack_vertex((*vertex_buffer)[indices.y]),
         unpack_vertex((*vertex_buffer)[indices.z])
     );
+    }
 }
 
 fn transform_positions(transform: mat4x4<f32>, vertices: array<Vertex, 3>) -> array<vec3<f32>, 3> {

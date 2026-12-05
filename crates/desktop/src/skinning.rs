@@ -104,7 +104,7 @@ pub fn update(
         != tdark_core::graphics::RayTracing::Off
         && device
             .features()
-            .contains(SolariPlugins::required_wgpu_features());
+            .contains(SolariPlugins::required_wgpu_features_for(device.features()));
     cache.retain(|entity, _| entities.contains(*entity));
     for (entity, source, skin, global, ray, morph) in &entities {
         if !enabled {

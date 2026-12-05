@@ -1,0 +1,80 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "backend": "Vulkan",
+  "fsr_available": true,
+  "dlss_available": true,
+  "dlss_frame_generation_available": true,
+  "ray_tracing_available": true,
+  "ray_tracing_missing_features": "",
+  "upscaling_requested": "Dlss · Balanced",
+  "frame_generation_requested": "Desligada",
+  "ray_tracing_active": "Desligado",
+  "frames_rendered": 0,
+  "frames_generated": 0,
+  "fps_rendered": null,
+  "fps_presented": null,
+  "note": "A geração de quadros é aplicada na janela do executável do jogo.",
+  "auto_exposure_active": true,
+  "gpu_pass_ms": [
+    [
+      "render/bin_unpacking",
+      0.01061124557613707
+    ],
+    [
+      "render/early_mesh_preprocessing",
+      0.011867265199005807
+    ],
+    [
+      "render/lightprobe_copy",
+      0.01121110317458735
+    ],
+    [
+      "render/lightprobe_downsampling_first_pass",
+      0.012918577588876382
+    ],
+    [
+      "render/lightprobe_downsampling_second_pass",
+      0.010153567162436318
+    ],
+    [
+      "render/lightprobe_irradiance_map",
+      0.39980788037149195
+    ],
+    [
+      "render/lightprobe_radiance_map",
+      0.18465914301257477
+    ],
+    [
+      "render/setup_tlas_instances",
+      0.006355482576505159
+    ],
+    [
+      "render/sparse buffer updates",
+      0.005969789175463924
+    ],
+    [
+      "render/tlas_build",
+      0.027522384096943617
+    ],
+    [
+      "render/uniform_allocation",
+      0.010724772170372857
+    ]
+  ],
+  "ray_reconstruction_available": false,
+  "denoising_active": false,
+  "reconstruction_active": "Nenhum passe DLSS medido neste momento",
+  "mesh_entities": 243,
+  "visible_mesh_entities": 243,
+  "raytracing_mesh_entities": 0,
+  "camera_position": [
+    0.0,
+    1.65,
+    14.0
+  ],
+  "pipeline_health": {
+    "ready": 108,
+    "pending": 0,
+    "errors": []
+  }
+}

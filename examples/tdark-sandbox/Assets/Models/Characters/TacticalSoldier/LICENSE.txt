@@ -1,0 +1,5 @@
+Modern Tactical Soldier by ItsKrish7
+https://sketchfab.com/3d-models/modern-tactical-soldier-ab88f581b1ba46f2a0bd33de06040533
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Modifications: Original full-detail mesh and PBR textures; normalized to 1.82 m and +Z forward; fitted skeleton, barycentric skin-weight transfer and rifle motions adapted from the existing sandbox Soldier. No decimation.

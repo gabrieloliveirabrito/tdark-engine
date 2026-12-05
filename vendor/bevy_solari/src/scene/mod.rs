@@ -2,6 +2,7 @@ mod binder;
 mod blas;
 mod extract;
 mod types;
+pub mod wind;
 
 use bevy_asset::embedded_asset;
 use bevy_shader::load_shader_library;
@@ -13,23 +14,23 @@ use crate::SolariPlugins;
 use bevy_app::{App, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
 use bevy_render::{
+    ExtractSchedule, GpuResourceAppExt, Render, RenderApp, RenderSystems,
     mesh::{
-        allocator::{allocate_and_free_meshes, MeshAllocatorSettings},
         RenderMesh,
+        allocator::{MeshAllocatorSettings, allocate_and_free_meshes},
     },
     render_asset::prepare_assets,
-    render_resource::{update_sparse_buffers, BufferUsages},
+    render_resource::{BufferUsages, update_sparse_buffers},
     renderer::{RenderDevice, RenderGraph, RenderGraphSystems},
-    ExtractSchedule, GpuResourceAppExt, Render, RenderApp, RenderSystems,
 };
 use binder::{
-    build_raytracing_tlas, prepare_raytracing_scene_bind_group, TlasInstanceSetupPipeline,
+    TlasInstanceSetupPipeline, build_raytracing_tlas, prepare_raytracing_scene_bind_group,
 };
-use blas::{compact_raytracing_blas, delete_raytracing_blas, prepare_raytracing_blas, BlasManager};
+use blas::{BlasManager, compact_raytracing_blas, delete_raytracing_blas, prepare_raytracing_blas};
 use extract::{
-    extract_raytracing_environment_map_light, extract_raytracing_material_assets,
-    extract_raytracing_scene_meshes_and_materials, extract_raytracing_scene_structural,
-    extract_raytracing_scene_transforms, ExtractedEnvironmentMapLight, StandardMaterialAssets,
+    ExtractedEnvironmentMapLight, StandardMaterialAssets, extract_raytracing_environment_map_light,
+    extract_raytracing_material_assets, extract_raytracing_scene_meshes_and_materials,
+    extract_raytracing_scene_structural, extract_raytracing_scene_transforms,
 };
 use tracing::warn;
 
@@ -38,6 +39,7 @@ pub struct RaytracingScenePlugin;
 
 impl Plugin for RaytracingScenePlugin {
     fn build(&self, app: &mut App) {
+        wind::install(app);
         load_shader_library!(app, "brdf.wesl");
         load_shader_library!(app, "bindings.wesl");
         load_shader_library!(app, "sampling.wesl");
@@ -49,18 +51,22 @@ impl Plugin for RaytracingScenePlugin {
 
         let render_device = render_app.world().resource::<RenderDevice>();
         let features = render_device.features();
-        if !features.contains(SolariPlugins::required_wgpu_features()) {
+        let required = SolariPlugins::required_wgpu_features_for(features);
+        if !features.contains(required) {
             warn!(
                 "RaytracingScenePlugin not loaded. GPU lacks support for required features: {:?}.",
-                SolariPlugins::required_wgpu_features().difference(features)
+                required.difference(features)
             );
             return;
         }
 
+        wind::finish(render_app);
+        render_app.add_systems(Render,wind::deform.in_set(RenderSystems::PrepareAssets).after(allocate_and_free_meshes).before(prepare_raytracing_blas));
         render_app
             .world_mut()
             .resource_mut::<MeshAllocatorSettings>()
-            .extra_buffer_usages |= BufferUsages::BLAS_INPUT | BufferUsages::STORAGE;
+            .extra_buffer_usages |=
+            BufferUsages::BLAS_INPUT | BufferUsages::STORAGE | BufferUsages::COPY_SRC;
 
         render_app
             .init_resource::<ExtractedEnvironmentMapLight>()

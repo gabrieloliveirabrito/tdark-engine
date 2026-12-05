@@ -97,6 +97,12 @@ version = "0.20.1"
 [dependencies.bevy_mesh]
 version = "0.20.1"
 
+[dependencies.bevy_material]
+version = "0.20.1"
+
+[dependencies.bevy_extract]
+version = "0.20.1"
+
 [dependencies.bevy_pbr]
 version = "0.20.1"
 features = ["dfg_lut"]

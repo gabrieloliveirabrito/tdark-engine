@@ -57,6 +57,56 @@
       "license_url": "https://ara3dgen.com/docs/cli/",
       "account_required": false,
       "bundled": true
+    },
+    {
+      "name": "M4 - FPS Weapon Animations Pack (v.1)",
+      "author": "BarcodeGames",
+      "source": "https://sketchfab.com/3d-models/m4-fps-weapon-animations-pack-v1-662fc74dda2646cfb48fc610705768ef",
+      "license": "CC-BY-4.0",
+      "license_url": "http://creativecommons.org/licenses/by/4.0/",
+      "account_required": true,
+      "bundled": true
+    },
+    {
+      "name": "Modern Tactical Soldier",
+      "author": "ItsKrish7",
+      "source": "https://sketchfab.com/3d-models/modern-tactical-soldier-ab88f581b1ba46f2a0bd33de06040533",
+      "license": "CC-BY-4.0",
+      "license_url": "http://creativecommons.org/licenses/by/4.0/",
+      "account_required": true,
+      "bundled": true
+    },
+    {
+      "name": "Grass pack (lowpoly, game-ready)",
+      "source": "https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "account_required": false,
+      "bundled": true
+    },
+    {
+      "name": "Aerial Grass Rock",
+      "source": "https://polyhaven.com/a/aerial_grass_rock",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "account_required": false,
+      "bundled": true
+    },
+    {
+      "name": "Brown Mud Leaves 01",
+      "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "account_required": false,
+      "bundled": true
+    },
+    {
+      "name": "Rock Boulder Dry",
+      "source": "https://polyhaven.com/a/rock_boulder_dry",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "account_required": false,
+      "bundled": true
     }
   ]
 }

@@ -154,6 +154,9 @@ impl MeshData {
         let mut m = Self::default();
         for z in cells[1]..cells[3] {
             for x in cells[0]..cells[2] {
+                if terrain.is_hole(x, z) {
+                    continue;
+                }
                 let c = if (x + z).is_multiple_of(2) {
                     0.76
                 } else {
@@ -162,7 +165,28 @@ impl MeshData {
                 for tri in crate::terrain::cell_triangles(terrain, x, z) {
                     let normal = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
                     for p in tri {
-                        let i = m.vertex(p, normal, Vec2::new(p.x, p.z), [c, c, c, 1.]);
+                        let painted = !terrain.paint.layers.is_empty();
+                        let half = terrain.size as f32 * 0.5;
+                        let uv = if painted {
+                            Vec2::new(
+                                (p.x + half - cells[0] as f32) / (cells[2] - cells[0]) as f32,
+                                (p.z + half - cells[1] as f32) / (cells[3] - cells[1]) as f32,
+                            )
+                        } else {
+                            Vec2::new(p.x, p.z)
+                        };
+                        let normal = if painted {
+                            Vec3::new(
+                                terrain.height(p.x - 1., p.z) - terrain.height(p.x + 1., p.z),
+                                2.,
+                                terrain.height(p.x, p.z - 1.) - terrain.height(p.x, p.z + 1.),
+                            )
+                            .normalize_or_zero()
+                        } else {
+                            normal
+                        };
+                        let i =
+                            m.vertex(p, normal, uv, if painted { [1.; 4] } else { [c, c, c, 1.] });
                         m.indices.push(i);
                     }
                 }

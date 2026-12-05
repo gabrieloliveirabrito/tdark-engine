@@ -71,6 +71,8 @@ fn rendering_height_queries_and_collisions_share_the_same_saddle_triangulation()
         size: 2,
         heights: vec![0., 2., 0., 2., 0., 2., 0., 2., 0.],
         revision: 0,
+        holes: Default::default(),
+        paint: Default::default(),
     };
     let p = Physics::new(&s);
     assert!((s.terrain.height(-0.5, -0.5) - 2.).abs() < 0.001);

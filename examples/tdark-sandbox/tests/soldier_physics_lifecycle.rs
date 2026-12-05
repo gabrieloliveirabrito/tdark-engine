@@ -4,10 +4,10 @@ use tdark_core::{
     io::load_scene,
     math::Vec3,
     physics::QueryOptions,
-    scene::{EntityId, Living},
+    scene::EntityId,
     simulation::{InputFrame, InputRay, Simulation},
 };
-use tdark_sandbox::{game::SandboxGame, gameplay::fps::Target};
+use tdark_sandbox::{game::SandboxGame, gameplay::soldier::Soldier};
 
 fn soldier_simulation(initially_dead: bool) -> (Simulation, EntityId, EntityId) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("Assets/Scenes/fps.json");
@@ -18,23 +18,24 @@ fn soldier_simulation(initially_dead: bool) -> (Simulation, EntityId, EntityId) 
         .find(|entity| entity.name == "Armed Soldier / Living")
         .expect("The FPS fixture must contain the actual soldier")
         .id;
-    let collider = scene
+    let collider = soldier;
+    // This fixture isolates physics resource reuse from combat movement.
+    scene
         .entities
-        .iter()
-        .find(|entity| entity.parent == Some(soldier) && entity.collider.is_some())
+        .iter_mut()
+        .find(|e| e.id == soldier)
         .unwrap()
-        .id;
+        .living
+        .as_mut()
+        .unwrap()
+        .speed = 0.;
     if initially_dead {
         let entity = scene.entities.iter_mut().find(|e| e.id == soldier).unwrap();
         entity.enabled = false;
-        Target {
-            living: Living {
-                health: 0.,
-                speed: 0.,
-            },
-            respawn_remaining: 0.05,
-        }
-        .write(entity);
+        let mut enemy = Soldier::read(entity).unwrap();
+        enemy.living.health = 0.;
+        enemy.respawn_remaining = 0.05;
+        enemy.write(entity);
     }
     let mut simulation = Simulation::new(scene);
     simulation.set_game(Box::new(SandboxGame::default()));

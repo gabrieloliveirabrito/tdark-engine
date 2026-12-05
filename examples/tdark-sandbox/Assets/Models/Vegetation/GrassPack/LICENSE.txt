@@ -1,0 +1,5 @@
+Grass pack (lowpoly, game-ready) by LOLIPOP
+https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403
+CC BY 4.0
+http://creativecommons.org/licenses/by/4.0/
+Recenter pivots; preserve geometry; reconstruct PBR and alpha masks; AO in COLOR_0 and wind in TEXCOORD_1.

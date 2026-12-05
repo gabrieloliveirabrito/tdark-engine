@@ -6,6 +6,40 @@ use tdark_core::{
 };
 
 const GREEN: Color32 = Color32::from_rgb(132, 213, 166);
+
+pub(crate) fn fps_corner(state: &EditorState, ctx: &egui::Context) {
+    let mut elapsed_ms = 0.;
+    let mut frames = 0;
+    for interval in state.frame_times.iter().rev() {
+        elapsed_ms += interval;
+        frames += 1;
+        if elapsed_ms >= 1000. {
+            break;
+        }
+    }
+    let text = if frames > 0 {
+        format!("{:.0} FPS · editor", frames as f32 * 1000. / elapsed_ms)
+    } else {
+        "FPS · aguardando medição".into()
+    };
+    egui::Area::new(egui::Id::new("editor-fps"))
+        .anchor(egui::Align2::RIGHT_BOTTOM, [-8., -30.])
+        .order(egui::Order::Foreground)
+        .interactable(false)
+        .show(ctx, |ui| {
+            egui::Frame::new()
+                .fill(Color32::from_black_alpha(210))
+                .corner_radius(4.)
+                .inner_margin(6.)
+                .show(ui, |ui| {
+                    ui.add(
+                        egui::Label::new(RichText::new(text).monospace().color(GREEN))
+                            .wrap_mode(egui::TextWrapMode::Extend),
+                    );
+                });
+        });
+}
+
 pub fn theme(ctx: &mut egui::Context) {
     let mut style = (*ctx.global_style()).clone();
     style.visuals = egui::Visuals::dark();
@@ -283,6 +317,48 @@ pub fn editor_ui(state: &mut EditorState, ctx: &mut egui::Context) {
                     state.apply_play(true);
                 }
             }
+            ui.menu_button("API do Game", |ui| {
+                ui.weak("Jogar na aba Game com API independente.");
+                let ready = state.project.code_manifest.is_none() || state.game_module.is_some();
+                for (label, backend) in [
+                    (
+                        "Jogar em Vulkan",
+                        tdark_core::graphics::GraphicsBackend::Vulkan,
+                    ),
+                    (
+                        "Jogar em DirectX 12",
+                        tdark_core::graphics::GraphicsBackend::DirectX12,
+                    ),
+                    (
+                        "Jogar em Metal",
+                        tdark_core::graphics::GraphicsBackend::Metal,
+                    ),
+                ] {
+                    if (backend == tdark_core::graphics::GraphicsBackend::DirectX12
+                        && !cfg!(windows))
+                        || (backend == tdark_core::graphics::GraphicsBackend::Metal
+                            && !cfg!(target_os = "macos"))
+                    {
+                        continue;
+                    }
+                    if ui.add_enabled(ready, egui::Button::new(label)).clicked() {
+                        crate::preview::launch(state, backend);
+                        ui.close();
+                    }
+                }
+                if !ready {
+                    ui.weak("Aguarde a atualização dos scripts em segundo plano.");
+                }
+                if state.preview.is_some() && ui.button("Voltar à API do editor").clicked() {
+                    let backend = match state.editor_backend.as_str() {
+                        "Dx12" => tdark_core::graphics::GraphicsBackend::DirectX12,
+                        "Metal" => tdark_core::graphics::GraphicsBackend::Metal,
+                        _ => tdark_core::graphics::GraphicsBackend::Vulkan,
+                    };
+                    crate::preview::launch(state, backend);
+                    ui.close();
+                }
+            });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .selectable_label(state.metrics_open, "Desempenho")
@@ -352,11 +428,25 @@ fn game_overlay(state: &EditorState, ctx: &egui::Context) {
             ScreenAnchor::BottomRight => (rect.right_bottom(), egui::Align2::RIGHT_BOTTOM),
         };
         let color = text.color.map(|v| (v.clamp(0., 1.) * 255.).round() as u8);
+        let position = position + egui::vec2(text.margin[0], text.margin[1]);
+        let font = egui::FontId::monospace(text.font_size.clamp(8., 100.));
+        if text.text.contains('\n') {
+            let galley = painter.layout_no_wrap(text.text.clone(), font.clone(), Color32::WHITE);
+            let bounds = anchor.anchor_size(position, galley.size());
+            painter.rect_filled(bounds.expand(7.), 4., Color32::from_black_alpha(175));
+        }
         painter.text(
-            position + egui::vec2(text.margin[0], text.margin[1]),
+            position + egui::vec2(1., 1.),
             anchor,
             &text.text,
-            egui::FontId::monospace(text.font_size.clamp(8., 100.)),
+            font.clone(),
+            Color32::from_black_alpha(230),
+        );
+        painter.text(
+            position,
+            anchor,
+            &text.text,
+            font,
             Color32::from_rgba_unmultiplied(color[0], color[1], color[2], color[3]),
         );
     }
@@ -527,6 +617,11 @@ pub(crate) fn entity_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
         ui.add(egui::Slider::new(&mut mesh.metallic, 0. ..=1.).text("Metálico"));
         ui.add(egui::Slider::new(&mut mesh.roughness, 0.05..=1.).text("Rugosidade"));
     }
+    if let Some(anchor) = &mut e.camera_anchor {
+        section(ui, "CAMERA ANCHOR");
+        ui.label(format!("Câmera: #{}", anchor.camera));
+        ui.weak("Transform é o deslocamento local na câmera em primeira pessoa.");
+    }
     if let Some(socket) = &mut e.bone_socket {
         section(ui, "BONE SOCKET · TDARK_CORE::SCENE::BONESOCKET");
         let label = state
@@ -658,6 +753,7 @@ pub(crate) fn entity_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
             animator.clip, animator.duration_seconds
         ));
         ui.add(egui::Slider::new(&mut animator.speed, -4. ..=4.).text("Velocidade"));
+        ui.checkbox(&mut animator.once, "Reproduzir uma vez");
         ui.weak("Marcadores em segundos do clip; ajuste ao contato com o chão.");
         let mut remove = None;
         for (index, time) in animator.foot_markers.iter_mut().enumerate() {
@@ -711,6 +807,26 @@ pub(crate) fn entity_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
     ui.separator();
     ui.menu_button("+ Adicionar componente", |ui| {
         use tdark_core::scene::*;
+        if ui
+            .add_enabled(
+                state.session.is_none()
+                    && e.body == BodyKind::Fixed
+                    && (e.mesh.is_some() || e.gltf_asset.is_some()),
+                egui::Button::new("Superfície de pintura e colisão da malha"),
+            )
+            .clicked()
+        {
+            state.capture_surface = Some(id);
+            ui.close();
+        }
+        if ui.button("Reflexão planar").clicked() {
+            e.planar_reflection = Some(Default::default());
+            ui.close();
+        }
+        if ui.button("Probe de reflexão local").clicked() {
+            e.reflection_probe = Some(Default::default());
+            ui.close();
+        }
         if ui.button("LightingSource").clicked() {
             e.lighting = Some(LightingSource {
                 directional: false,
@@ -761,6 +877,51 @@ pub(crate) fn entity_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
             ui.close();
         }
     });
+    if let Some(planar) = &mut e.planar_reflection {
+        ui.collapsing("Reflexão planar", |ui| {
+            ui.horizontal(|ui| {
+                ui.label("Normal local");
+                ui.add(egui::DragValue::new(&mut planar.normal.x).speed(0.1));
+                ui.add(egui::DragValue::new(&mut planar.normal.y).speed(0.1));
+                ui.add(egui::DragValue::new(&mut planar.normal.z).speed(0.1));
+            });
+            ui.add(egui::Slider::new(&mut planar.resolution_scale, 0.1..=1.).text("Resolução"));
+        });
+    }
+    if let Some(probe) = &mut e.reflection_probe {
+        ui.collapsing("Probe local", |ui| {
+            ui.label("Meia extensão do volume · m");
+            for v in [
+                &mut probe.half_extents.x,
+                &mut probe.half_extents.y,
+                &mut probe.half_extents.z,
+            ] {
+                ui.add(egui::DragValue::new(v).range(0.1..=512.).speed(0.5));
+            }
+            ui.add(egui::Slider::new(&mut probe.resolution, 64..=1024).text("Pixels por face"));
+        });
+    }
+    if let Some(surface) = &mut e.surface_mesh {
+        ui.collapsing("Superfície triangular", |ui| {
+            ui.label(format!(
+                "{} vértices · {} triângulos",
+                surface.vertices.len(),
+                surface.triangles.len()
+            ));
+            ui.checkbox(&mut surface.plantable, "Permitir plantio no piso");
+            ui.checkbox(&mut surface.interior, "Interior / caverna");
+            if !surface.render {
+                ui.weak(
+                    "A geometria serve ao plantio e à colisão; o modelo mantém seus materiais.",
+                );
+                if ui.button("Atualizar triângulos do modelo").clicked() {
+                    state.capture_surface = Some(id);
+                }
+            }
+            ui.text_edit_singleline(&mut surface.material.base_color);
+            ui.text_edit_singleline(&mut surface.material.normal);
+        });
+    }
     if ui.button("Salvar objeto e filhos como prefab").clicked() {
         let result = (|| -> Result<std::path::PathBuf, String> {
             let prefab = tdark_core::prefab::Prefab::capture(state.active_scene(), id)?;
@@ -902,27 +1063,65 @@ fn sample_list(ui: &mut egui::Ui, samples: &mut Vec<String>) {
 }
 pub(crate) fn terrain_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
     ui.strong("Terrain");
-    ui.label("Quadriculado branco e cinza · 1 × 1 m");
+    ui.label("Grade de 1 m · alturas, solo e vegetação");
     ui.label(format!(
         "{} × {} m",
         state.active_scene().terrain.size,
         state.active_scene().terrain.size
     ));
     ui.separator();
-    ui.checkbox(&mut state.terrain_tool, "Esculpir no viewport");
+    crate::terrain_tools::inspector(state, ui);
     ui.checkbox(&mut state.navigation_debug, "Visualizar navmesh e rotas");
     let (polygons, tiles, rebuilt) = state.navigation_summary;
     ui.weak(format!("Navmesh: {polygons} polígonos em {tiles} blocos"));
     ui.weak(format!("Última reconstrução: {rebuilt} blocos"));
-    ui.add(egui::Slider::new(&mut state.brush_radius, 1. ..=8.).text("Raio · m"));
-    ui.add(egui::Slider::new(&mut state.brush_strength, 0.05..=1.).text("Força"));
-    ui.weak("Clique para elevar; Shift + clique para rebaixar.");
+    ui.separator();
+    ui.strong("Limites do mundo");
+    let before = state.active_scene().world_bounds.clone();
+    let mut next = before.clone();
+    let mut enabled = next.is_some();
+    if ui
+        .checkbox(&mut enabled, "Proteger personagens contra quedas")
+        .changed()
+    {
+        next = enabled.then(|| {
+            let half = state.active_scene().terrain.size as f32 * 0.5 - 0.5;
+            tdark_core::scene::WorldBounds {
+                min: tdark_core::math::Vec3::new(-half, -12., -half),
+                max: tdark_core::math::Vec3::new(half, 128., half),
+            }
+        });
+    }
+    if let Some(bounds) = &mut next {
+        for (label, value) in [("Mínimo", &mut bounds.min), ("Máximo", &mut bounds.max)] {
+            ui.horizontal(|ui| {
+                ui.label(label);
+                ui.add(egui::DragValue::new(&mut value.x).speed(0.1).prefix("X "));
+                ui.add(egui::DragValue::new(&mut value.y).speed(0.1).prefix("Y "));
+                ui.add(egui::DragValue::new(&mut value.z).speed(0.1).prefix("Z "));
+            });
+        }
+        ui.weak("Abaixo do Y mínimo: voltar ao SpawnPoint e zerar a queda.");
+        ui.weak("X/Z limitam o corpo inteiro. Use bordas visíveis no cenário.");
+    }
+    if before != next
+        && next
+            .as_ref()
+            .is_none_or(|bounds| bounds.min.cmplt(bounds.max).all())
+    {
+        state.checkpoint();
+        state.active_scene_mut().world_bounds = next;
+        state.dirty = true;
+        state.sequence += 1;
+        state.send_edit();
+    }
 }
 pub(crate) fn environment_controls(state: &mut EditorState, ui: &mut egui::Ui) {
     ui.strong("Environment");
     section(ui, "DIA / NOITE");
     let before = state.active_scene().environment.clone();
-    let env = &mut state.active_scene_mut().environment;
+    let mut next = before.clone();
+    let env = &mut next;
     let mut text = env.time();
     ui.horizontal(|ui| {
         ui.label("Hora inicial");
@@ -950,7 +1149,55 @@ pub(crate) fn environment_controls(state: &mut EditorState, ui: &mut egui::Ui) {
             }
         }
     });
-    if before != state.active_scene().environment {
+    ui.separator();
+    let mut override_exposure = env.exposure_ev100.is_some();
+    if ui
+        .checkbox(&mut override_exposure, "Exposição própria da cena")
+        .changed()
+    {
+        env.exposure_ev100 =
+            override_exposure.then_some(state.settings.current.graphics.exposure_ev100);
+        env.auto_exposure = override_exposure.then_some(false);
+    }
+    if let Some(ev) = &mut env.exposure_ev100 {
+        ui.add(egui::Slider::new(ev, -6. ..=20.).text("Exposição · EV100"));
+        ui.checkbox(
+            env.auto_exposure.get_or_insert(false),
+            "Adaptar exposição automaticamente",
+        );
+    }
+    ui.separator();
+    ui.strong("Vento · alterável durante Play");
+    ui.checkbox(&mut env.wind.enabled, "Ativar vento");
+    ui.horizontal(|ui| {
+        ui.label("Velocidade · m/s");
+        for (label, value) in [
+            ("X ", &mut env.wind.velocity.x),
+            ("Y ", &mut env.wind.velocity.y),
+            ("Z ", &mut env.wind.velocity.z),
+        ] {
+            ui.add(
+                egui::DragValue::new(value)
+                    .range(-50. ..=50.)
+                    .speed(0.1)
+                    .prefix(label),
+            );
+        }
+    });
+    ui.add(egui::Slider::new(&mut env.wind.gust_strength, 0. ..=15.).text("Rajadas · m/s"));
+    ui.add(egui::Slider::new(&mut env.wind.gust_frequency, 0. ..=2.).text("Frequência · Hz"));
+    ui.add(egui::Slider::new(&mut env.wind.turbulence, 0. ..=5.).text("Turbulência"));
+    ui.add(egui::DragValue::new(&mut env.wind.seed).prefix("Semente "));
+    ui.weak("No jogo: scene.environment.set_wind(...) ou transition_wind(..., segundos).");
+    if before.wind != next.wind {
+        next.wind_transition = None;
+    }
+    if before != next {
+        state.checkpoint();
+        state.active_scene_mut().environment = next;
+        if state.session.is_none() {
+            state.dirty = true;
+        }
         state.sequence += 1;
         state.send_edit();
     }
@@ -1240,7 +1487,12 @@ fn windows(state: &mut EditorState, ctx: &mut egui::Context) {
                 });
                 ui.checkbox(&mut draft.vsync, "VSync");
                 ui.checkbox(&mut draft.shadows, "Sombras");
-                graphics_controls(ui, &mut draft.graphics, &state.graphics_status);
+                graphics_controls(
+                    ui,
+                    &mut draft.graphics,
+                    &state.graphics_status,
+                    state.standalone,
+                );
                 ui.separator();
                 ui.heading("Áudio");
                 for (label, v) in [
@@ -1275,10 +1527,9 @@ fn windows(state: &mut EditorState, ctx: &mut egui::Context) {
                 ui.horizontal(|ui| {
                     if ui.button("Confirmar").clicked() {
                         let _ = state.settings.confirm();
-                        if let Err(error) = io::atomic_write(
-                            &state.project_dir.join(".tdark/settings.json"),
-                            &state.settings.current,
-                        ) {
+                        if let Err(error) =
+                            io::atomic_write(&state.settings_path, &state.settings.current)
+                        {
                             state.log(error.to_string());
                         }
                     }
@@ -1293,10 +1544,11 @@ fn graphics_controls(
     ui: &mut egui::Ui,
     graphics: &mut tdark_core::graphics::GraphicsSettings,
     status: &crate::graphics::GraphicsStatus,
+    standalone: bool,
 ) {
     use tdark_core::graphics::GraphicsBackend as Backend;
     egui::ComboBox::from_id_salt("graphics-backend")
-        .selected_text(format!("API gráfica · {:?}", graphics.backend))
+        .selected_text(format!("API do jogo · {:?}", graphics.backend))
         .show_ui(ui, |ui| {
             ui.selectable_value(&mut graphics.backend, Backend::Auto, "Automática");
             ui.selectable_value(&mut graphics.backend, Backend::Vulkan, "Vulkan");
@@ -1307,7 +1559,11 @@ fn graphics_controls(
                 ui.selectable_value(&mut graphics.backend, Backend::Metal, "Metal");
             }
         });
-    ui.weak("Trocar a API gráfica exige reiniciar. O suporte real aparece abaixo.");
+    ui.weak(if standalone {
+        "Trocar a API exige reiniciar esta janela do jogo."
+    } else {
+        "Use API do Game para executar na aba Game sem reiniciar o editor."
+    });
     if !status.ray_tracing_available && !status.ray_tracing_missing_features.is_empty() {
         ui.colored_label(
             egui::Color32::LIGHT_YELLOW,
@@ -1336,6 +1592,14 @@ fn graphics_controls(
                 ui.selectable_value(&mut graphics.reconstruction, R::Fsr, "AMD FSR 3.1");
             });
         });
+    ui.collapsing("Reflexos sem Ray Tracing",|ui|{
+        ui.checkbox(&mut graphics.raster_reflections.ssr,"SSR · conteúdo visível na tela");
+        ui.checkbox(&mut graphics.raster_reflections.planar,"Reflexos planares · espelhos configurados");
+        ui.checkbox(&mut graphics.raster_reflections.probes,"Probes locais · capturas da cena");
+        ui.add(egui::Slider::new(&mut graphics.raster_reflections.planar_scale,0.1..=1.).text("Resolução planar"));
+        ui.add(egui::Slider::new(&mut graphics.raster_reflections.probe_resolution,64..=1024).text("Probe · px por face"));
+        ui.weak("Planos capturam fora da câmera. SSR e probes são aproximações; probes atualizam uma face por quadro.");
+    });
     egui::ComboBox::from_id_salt("reconstruction-quality")
         .selected_text(format!("Qualidade · {:?}", graphics.reconstruction_quality))
         .show_ui(ui, |ui| {
@@ -1567,6 +1831,8 @@ fn import_gltf(state: &mut EditorState, path: std::path::PathBuf) {
                     clip,
                     speed: if duration > 0. { 1. } else { 0. },
                     duration_seconds: duration.max(tdark_core::physics::FIXED_DT),
+                    once: false,
+                    restart: 0,
                     foot_markers: if duration > 0. {
                         vec![duration * 0.25, duration * 0.75]
                     } else {

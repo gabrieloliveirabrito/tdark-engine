@@ -134,7 +134,20 @@ impl Physics {
             .linvel(v(e.velocity))
             .user_data(e.id as u128);
         let bh = p.bodies.insert(body);
-        let shape = if e.body == BodyKind::Character {
+        let shape = if let Some(mesh) = &e.surface_mesh {
+            let vertices = mesh
+                .vertices
+                .iter()
+                .map(|point| {
+                    let point = *point * world_scale;
+                    point![point.x, point.y, point.z]
+                })
+                .collect();
+            let Ok(shape) = ColliderBuilder::trimesh(vertices, mesh.triangles.clone()) else {
+                return;
+            };
+            shape
+        } else if e.body == BodyKind::Character {
             let radius = d.x.max(d.z) * 0.5;
             ColliderBuilder::capsule_y((d.y * 0.5 - radius).max(0.), radius)
         } else {
@@ -333,6 +346,9 @@ impl Physics {
         }
         for id in &delta.rebuilt {
             let tile = &self.terrain.tiles[id];
+            if tile.triangles.is_empty() {
+                continue;
+            }
             let vertices = tile
                 .vertices
                 .iter()
@@ -433,6 +449,37 @@ impl Physics {
                 ))
             })
             .collect();
+    }
+    /// Apply explicit game teleports and facing changes without recreating bodies.
+    pub fn sync_character_poses(&mut self, scene: &Scene) {
+        let mut changed = false;
+        for entity in &scene.entities {
+            if entity.body != BodyKind::Character {
+                continue;
+            }
+            let Some(&handle) = self.handles.get(&entity.id) else {
+                continue;
+            };
+            let (_, facing, position) = scene
+                .world_matrix(entity.id)
+                .to_scale_rotation_translation();
+            let body = &mut self.bodies[handle];
+            let moved = g(*body.translation()).distance_squared(position) > 0.000001;
+            if moved || quat(body.rotation()).dot(facing).abs() < 0.999999 {
+                let pose = Isometry::from_parts(Translation::from(v(position)), rotation(facing));
+                body.set_position(pose, true);
+                body.set_next_kinematic_position(pose);
+                if moved {
+                    body.set_linvel(Vector::zeros(), true);
+                    self.vertical.insert(entity.id, 0.);
+                    self.grounded.insert(entity.id, false);
+                }
+                changed = true;
+            }
+        }
+        if changed {
+            self.refresh_queries();
+        }
     }
     pub fn move_character(&mut self, id: EntityId, direction: Vec3, speed: f32, jump: bool) {
         let Some(&handle) = self.handles.get(&id) else {
@@ -728,6 +775,7 @@ fn actor_changed(before: &Scene, after: &Scene, id: EntityId) -> bool {
     before.enabled_in_hierarchy(id) != after.enabled_in_hierarchy(id)
         || a.body != b.body
         || a.collider != b.collider
+        || a.surface_mesh != b.surface_mesh
         || a.rigid_body != b.rigid_body
         || a.character_controller != b.character_controller
         || a.joint != b.joint

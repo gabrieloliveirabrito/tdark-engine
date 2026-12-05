@@ -1,0 +1,7 @@
+---
+description: "Escultura, superfícies, plantio e vento."
+globs: "crates/core/src/terrain.rs,crates/core/src/surface.rs,crates/core/src/vegetation.rs,crates/core/src/wind.rs,crates/desktop/src/terrain_tools.rs,crates/desktop/src/foliage*,crates/desktop/src/soil.rs,crates/desktop/src/surface_import.rs,crates/desktop/src/vegetation_review.rs"
+alwaysApply: false
+---
+
+Ao trabalhar em terreno, vegetação e vento, leia e siga `SPECS/009-terreno-vegetacao-e-vento.md`.

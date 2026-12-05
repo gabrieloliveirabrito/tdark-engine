@@ -237,14 +237,18 @@ fn render(root: &Path, path: &Path) -> Result<egui::ColorImage, String> {
         let scene = tdark_core::scene::Scene {
             version: 1,
             name: "Preview".into(),
+            world_bounds: None,
             environment: Default::default(),
             terrain: tdark_core::scene::Terrain {
                 size: 1,
                 heights: vec![0.; 4],
                 revision: 0,
+                holes: Default::default(),
+                paint: Default::default(),
             },
             entities: prefab.entities,
             warnings: Vec::new(),
+            vegetation: vec![],
         };
         let mut bones = HashMap::new();
         let mut objects = scene.entities.iter().collect::<Vec<_>>();

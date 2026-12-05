@@ -4,6 +4,259 @@ use bevy::prelude::*;
 use std::time::Instant;
 use tdark_core::graphics::{RayTracing, Reconstruction};
 
+/// Opt-in review of the actual embedded game, renderer and scene-edit channel.
+/// It never saves the temporary scene edits or changes project settings on disk.
+#[derive(Resource)]
+pub struct FpsReview {
+    enabled: bool,
+    stage: u8,
+    since: Instant,
+    started: Instant,
+    origin: Vec3,
+    shots: u32,
+    observations: Vec<serde_json::Value>,
+}
+impl Default for FpsReview {
+    fn default() -> Self {
+        Self {
+            enabled: std::env::args().any(|arg| arg == "--capture-fps-combat"),
+            stage: 0,
+            since: Instant::now(),
+            started: Instant::now(),
+            origin: Vec3::ZERO,
+            shots: 0,
+            observations: Vec::new(),
+        }
+    }
+}
+pub fn capture_fps(
+    mut probe: ResMut<FpsReview>,
+    mut state: ResMut<EditorState>,
+    status: Res<GraphicsStatus>,
+    mut exit: MessageWriter<AppExit>,
+) {
+    if !probe.enabled {
+        return;
+    }
+    if probe.started.elapsed().as_secs_f32() > 120. {
+        write_fps_report(&mut probe, &state, &status, false);
+        exit.write(AppExit::error());
+        return;
+    }
+    if probe.stage == 0 {
+        if state.elapsed < 4. || state.game_module.is_none() || status.pipeline_health.pending > 0 {
+            return;
+        }
+        state.scene.environment.automatic = false;
+        state.scene.environment.minutes = 660.;
+        let graphics = &mut state.settings.current.graphics;
+        graphics.ray_tracing = RayTracing::Off;
+        graphics.reconstruction = Reconstruction::Off;
+        graphics.frame_generation = Reconstruction::Off;
+        state.start();
+        probe.stage = 1;
+        probe.since = Instant::now();
+        return;
+    }
+    let scene = state.active_scene();
+    let Some(player) = scene
+        .entities
+        .iter()
+        .find(|entity| entity.player_input.is_some())
+    else {
+        return;
+    };
+    let Some(enemy) = scene.entities.iter().find(|entity| {
+        entity
+            .class
+            .as_ref()
+            .is_some_and(|class| class.rust_type.ends_with("::soldier::Soldier"))
+    }) else {
+        return;
+    };
+    let player_id = player.id;
+    let position = scene.world_position(player_id);
+    let enemy_position = scene.world_position(enemy.id);
+    let health = player.living.as_ref().map_or(0., |living| living.health);
+    let enemy_health = enemy.living.as_ref().map_or(0., |living| living.health);
+    let rig = scene
+        .entities
+        .iter()
+        .find(|entity| entity.parent == Some(enemy.id) && entity.animator.is_some());
+    let reloading = rig
+        .and_then(|entity| entity.animator.as_ref())
+        .is_some_and(|animator| animator.clip == 4);
+    let tick = state
+        .live
+        .as_ref()
+        .map_or(0, |snapshot| snapshot.metrics.tick);
+    let recoveries = state
+        .live
+        .as_ref()
+        .map_or(0, |snapshot| snapshot.metrics.boundary_recoveries);
+    let seconds = probe.since.elapsed().as_secs_f32();
+    let direction =
+        (enemy_position + Vec3::Y * 0.3 - position - Vec3::Y * 0.65).normalize_or_zero();
+    state.game_yaw = (-direction.x).atan2(-direction.z);
+    state.game_pitch = -direction.y.asin();
+    let mut capture = None;
+    match probe.stage {
+        1 if tick > 1 && probe.origin == Vec3::ZERO => {
+            probe.origin = enemy_position;
+        }
+        1 if seconds > 2. => {
+            capture = Some("fps-approach");
+            probe.stage = 2;
+        }
+        2 if health < 100. => {
+            capture = Some("fps-enemy-fire");
+            if let Some(session) = &mut state.session {
+                session.paused = true;
+            }
+            fps_review_tab(&mut state, "Scene");
+            state.focus = enemy_position + Vec3::Y * 0.95;
+            state.yaw = -0.65;
+            state.pitch = 0.12;
+            state.distance = 2.7;
+            probe.stage = 13;
+        }
+        13 if seconds > 2. => {
+            fps_review_tab(&mut state, "Game");
+            if let Some(session) = &mut state.session {
+                session.paused = false;
+            }
+            probe.stage = 3;
+            probe.since = Instant::now();
+        }
+        3 if reloading => {
+            capture = Some("fps-enemy-reload");
+            if let Some(session) = &mut state.session {
+                session.paused = true;
+            }
+            fps_review_tab(&mut state, "Scene");
+            state.focus = enemy_position + Vec3::Y * 0.85;
+            state.yaw = -0.3;
+            state.pitch = 0.12;
+            state.distance = 2.7;
+            probe.stage = 4;
+        }
+        4 if seconds > 2. => {
+            fps_review_tab(&mut state, "Game");
+            if let Some(session) = &mut state.session {
+                session.paused = false;
+            }
+            probe.stage = 5;
+            probe.since = Instant::now();
+        }
+        5 if enemy_health <= 0. => {
+            capture = Some("fps-enemy-defeated");
+            *state.action_serials.entry("Reload".into()).or_default() += 1;
+            probe.stage = 6;
+        }
+        5 if seconds > 0.6 * probe.shots as f32 + 0.4 && probe.shots < 3 => {
+            *state.action_serials.entry("Fire".into()).or_default() += 1;
+            probe.shots += 1;
+        }
+        6 if seconds > 1. => {
+            capture = Some("fps-player-reload");
+            probe.stage = 7;
+        }
+        7 if seconds > 4. => {
+            if let Some(entity) = state
+                .active_scene_mut()
+                .entities
+                .iter_mut()
+                .find(|entity| entity.id == player_id)
+            {
+                entity.transform.position.y = -30.;
+            }
+            state.sequence += 1;
+            state.send_edit();
+            probe.stage = 8;
+            probe.since = Instant::now();
+        }
+        8 if recoveries > 0 && position.y > 0. => {
+            capture = Some("fps-spawn-recovery");
+            probe.stage = 9;
+        }
+        9 if seconds > 2. => {
+            // Exercise the safety volume with a game/editor teleport outside X/Z.
+            if let Some(entity) = state
+                .active_scene_mut()
+                .entities
+                .iter_mut()
+                .find(|entity| entity.id == player_id)
+            {
+                entity.transform.position.x = 60.;
+            }
+            state.sequence += 1;
+            state.send_edit();
+            probe.stage = 10;
+            probe.since = Instant::now();
+        }
+        10 if seconds > 1. && position.x < 47. => {
+            capture = Some("fps-world-border");
+            probe.stage = 11;
+        }
+        11 if seconds > 2. => {
+            fps_review_tab(&mut state, "Scene");
+            if let Some(session) = &mut state.session {
+                session.paused = true;
+            }
+            state.focus = Vec3::ZERO;
+            state.yaw = -0.6;
+            state.pitch = 0.8;
+            state.distance = 82.;
+            capture = Some("fps-arena-96m");
+            probe.stage = 12;
+        }
+        12 if seconds > 2. => {
+            write_fps_report(&mut probe, &state, &status, true);
+            exit.write(AppExit::Success);
+        }
+        _ => {}
+    }
+    if let Some(label) = capture {
+        state.capture(label);
+        let origin = probe.origin;
+        probe.observations.push(serde_json::json!({
+            "label": label, "file": state.capture, "tick": tick,
+            "player_position": position, "player_health": health,
+            "enemy_position": enemy_position, "enemy_health": enemy_health,
+            "enemy_displacement": enemy_position.distance(origin),
+            "enemy_reloading": reloading, "boundary_recoveries": recoveries,
+        }));
+        probe.since = Instant::now();
+    }
+}
+fn fps_review_tab(state: &mut EditorState, tab: &str) {
+    state.game_view = tab == "Game";
+    if let Some(dock) = &mut state.dock
+        && let Some(path) = dock.find_tab(&tab.to_owned())
+    {
+        let _ = dock.set_active_tab(path);
+    }
+}
+fn write_fps_report(
+    probe: &mut FpsReview,
+    state: &EditorState,
+    status: &GraphicsStatus,
+    complete: bool,
+) {
+    let report = serde_json::json!({
+        "complete": complete, "stage": probe.stage, "observations": probe.observations,
+        "renderer": status, "metrics": state.live.as_ref().map(|snapshot| serde_json::json!({
+            "tick": snapshot.metrics.tick, "footsteps": snapshot.metrics.footstep_count,
+            "nav_polygons": snapshot.metrics.nav_polygons, "routes_rebuilt": snapshot.metrics.routes_rebuilt,
+            "boundary_recoveries": snapshot.metrics.boundary_recoveries,
+            "simulation_ms": null, "memory_bytes": null,
+        })),
+        "note": "Real native render and embedded gameplay. Controlled camera and temporary Play edits; no scene saved. No manual playtest or audio listening.",
+    });
+    let _ = tdark_core::io::atomic_write(&state.capture_directory.join("fps-report.json"), &report);
+    probe.enabled = false;
+}
+
 #[derive(Resource)]
 pub struct ReflectionProbe {
     enabled: bool,

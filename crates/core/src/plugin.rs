@@ -2,7 +2,7 @@
 use crate::{
     game::GameFactory,
     scene::{ClassDefinition, Scene},
-    simulation::{InputFrame, SceneEdit, Simulation, Snapshot},
+    simulation::{InputFrame, SceneEdit, Simulation, Snapshot, SnapshotDelta},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -10,7 +10,7 @@ use std::{
     panic::{AssertUnwindSafe, catch_unwind},
 };
 
-pub const ABI_VERSION: u32 = 2;
+pub const ABI_VERSION: u32 = 3;
 #[repr(C)]
 pub struct BufferView {
     pub data: *const u8,
@@ -36,6 +36,8 @@ pub enum Command {
 #[derive(Serialize, Deserialize)]
 pub struct Reply {
     pub snapshot: Option<Snapshot>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delta: Option<SnapshotDelta>,
     pub classes: Option<Vec<ClassDefinition>>,
     pub error: Option<String>,
 }
@@ -43,6 +45,7 @@ pub struct PluginSession {
     simulation: Simulation,
     classes: Vec<ClassDefinition>,
     output: Vec<u8>,
+    previous: Scene,
 }
 impl PluginSession {
     fn dispatch(&mut self, bytes: &[u8]) -> Result<Reply, String> {
@@ -56,13 +59,18 @@ impl PluginSession {
             Command::Describe => {
                 return Ok(Reply {
                     snapshot: None,
+                    delta: None,
                     classes: Some(self.classes.clone()),
                     error: None,
                 });
             }
         }
+        let snapshot = self.simulation.snapshot();
+        let delta = SnapshotDelta::between(&self.previous, &snapshot);
+        self.previous = snapshot.scene;
         Ok(Reply {
-            snapshot: Some(self.simulation.snapshot()),
+            snapshot: None,
+            delta: Some(delta),
             classes: None,
             error: None,
         })
@@ -82,13 +90,14 @@ pub unsafe fn create_session(
     catch_unwind(AssertUnwindSafe(|| {
         let bytes = unsafe { std::slice::from_raw_parts(data, length) };
         let scene: Scene = serde_json::from_slice(bytes).ok()?;
-        let mut simulation = Simulation::new(scene);
+        let mut simulation = Simulation::new(scene.clone());
         simulation.set_game(factory());
         Some(
             Box::into_raw(Box::new(PluginSession {
                 simulation,
                 classes,
                 output: Vec::new(),
+                previous: scene,
             }))
             .cast(),
         )
@@ -113,6 +122,7 @@ pub unsafe fn invoke_session(session: *mut c_void, data: *const u8, length: usiz
         Ok(Ok(reply)) => reply,
         other => Reply {
             snapshot: None,
+            delta: None,
             classes: None,
             error: Some(match other {
                 Ok(Err(error)) => error,

@@ -1,0 +1,13 @@
+[
+  "D:\\Projetos\\Hobby\\tdark-engine\\target\\debug\\tdark-editor.exe",
+  "--project",
+  "D:\\Projetos\\Hobby\\tdark-engine\\examples\\tdark-sandbox",
+  "--backend",
+  "vulkan",
+  "--diagnostic-settings",
+  "D:\\Projetos\\Hobby\\tdark-engine\\docs\\captures\\graphics-stability-v1\\baseline-raster\\settings.json",
+  "--render-report",
+  "D:\\Projetos\\Hobby\\tdark-engine\\docs\\captures\\graphics-stability-v1\\baseline-raster\\render-report.json",
+  "--frame-probe-seconds",
+  "300"
+]

@@ -40,6 +40,10 @@ pub struct AnimationPlayback {
     pub clip: usize,
     pub duration_seconds: f32,
     pub elapsed_seconds: f64,
+    #[serde(default)]
+    pub once: bool,
+    #[serde(default)]
+    pub restart: u64,
 }
 impl AnimationPlayback {
     pub fn new(animator: &Animator) -> Self {
@@ -48,10 +52,17 @@ impl AnimationPlayback {
             clip: animator.clip,
             duration_seconds: animator.duration_seconds,
             elapsed_seconds: 0.,
+            once: animator.once,
+            restart: animator.restart,
         }
     }
     pub fn phase(&self, offset_seconds: f64) -> f32 {
-        (self.elapsed_seconds + offset_seconds).rem_euclid(self.duration_seconds as f64) as f32
+        let time = self.elapsed_seconds + offset_seconds;
+        if self.once {
+            time.clamp(0., f64::from(self.duration_seconds)) as f32
+        } else {
+            time.rem_euclid(self.duration_seconds as f64) as f32
+        }
     }
     /// Markers are clip-local seconds. Count every crossing, including loop wraps
     /// and reverse playback; the starting endpoint is excluded.
@@ -59,11 +70,18 @@ impl AnimationPlayback {
         if self.asset != animator.asset
             || self.clip != animator.clip
             || self.duration_seconds != animator.duration_seconds
+            || self.once != animator.once
+            || self.restart != animator.restart
         {
             *self = Self::new(animator);
         }
         let start = self.elapsed_seconds;
         let end = start + f64::from(dt) * f64::from(animator.speed);
+        let end = if self.once {
+            end.clamp(0., f64::from(self.duration_seconds))
+        } else {
+            end
+        };
         self.elapsed_seconds = end;
         if !end.is_finite() || self.duration_seconds <= 0. {
             return 0;

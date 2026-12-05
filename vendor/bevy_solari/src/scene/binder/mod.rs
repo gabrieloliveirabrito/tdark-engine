@@ -1,6 +1,7 @@
 mod allocator;
 mod assets;
 mod bind_group;
+mod geometry;
 mod instances;
 mod lights;
 mod tlas;
@@ -14,8 +15,8 @@ use self::instances::{
 };
 use self::lights::LightState;
 use self::tlas::TlasState;
-pub use self::tlas::{build_raytracing_tlas, TlasInstanceSetupPipeline};
-use super::{blas::BlasManager, extract::StandardMaterialAssets, RaytracingMesh3d};
+pub use self::tlas::{TlasInstanceSetupPipeline, build_raytracing_tlas};
+use super::{RaytracingMesh3d, blas::BlasManager, extract::StandardMaterialAssets};
 use bevy_ecs::{
     entity::Entity,
     lifecycle::RemovedComponents,
@@ -43,6 +44,10 @@ pub struct RaytracingSceneNeedsPreviousFrameData;
 
 #[derive(Resource)]
 pub struct RaytracingSceneBindings {
+    pub packed_geometry: bool,
+    pub geometry_error: Option<String>,
+    vertex_arena: geometry::GeometryArena,
+    index_arena: geometry::GeometryArena,
     pub bind_group: Option<BindGroup>,
     pub bind_group_layout: BindGroupLayoutDescriptor,
     assets: AssetState,
@@ -65,17 +70,37 @@ impl RaytracingSceneBindings {
 impl FromWorld for RaytracingSceneBindings {
     fn from_world(world: &mut World) -> Self {
         let render_device = world.resource::<RenderDevice>();
+        let packed_geometry = !render_device
+            .features()
+            .contains(WgpuFeatures::BUFFER_BINDING_ARRAY);
+        // DX12 adapters commonly expose 2048 sampler-array elements, even when
+        // sampled-image arrays allow more. Reserve two samplers for the sky.
+        let limits = render_device.limits();
+        let texture_capacity = std::num::NonZeroU32::new(
+            MAX_TEXTURE_COUNT.get()
+                .min(limits.max_binding_array_elements_per_shader_stage.saturating_sub(2))
+                .min(limits.max_binding_array_sampler_elements_per_shader_stage.saturating_sub(2))
+                .max(1),
+        ).unwrap();
+        let geometry_binding = || {
+            let entry = storage_buffer_read_only_sized(false, None);
+            if packed_geometry {
+                entry
+            } else {
+                entry.count(MAX_MESH_SLAB_COUNT)
+            }
+        };
 
         let bind_group_layout = BindGroupLayoutDescriptor::new(
             "raytracing_scene_bind_group_layout",
             &BindGroupLayoutEntries::sequential(
                 ShaderStages::COMPUTE,
                 (
-                    storage_buffer_read_only_sized(false, None).count(MAX_MESH_SLAB_COUNT),
-                    storage_buffer_read_only_sized(false, None).count(MAX_MESH_SLAB_COUNT),
+                    geometry_binding(),
+                    geometry_binding(),
                     texture_2d(TextureSampleType::Float { filterable: true })
-                        .count(MAX_TEXTURE_COUNT),
-                    sampler(SamplerBindingType::Filtering).count(MAX_TEXTURE_COUNT),
+                        .count(texture_capacity),
+                    sampler(SamplerBindingType::Filtering).count(texture_capacity),
                     storage_buffer_read_only_sized(false, None),
                     acceleration_structure(),
                     acceleration_structure(),
@@ -110,9 +135,13 @@ impl FromWorld for RaytracingSceneBindings {
         environment_map_light_buffer.set_label(Some("solari_environment_map_light"));
 
         Self {
+            packed_geometry,
+            geometry_error: None,
+            vertex_arena: geometry::GeometryArena::new(48, "solari_packed_vertices"),
+            index_arena: geometry::GeometryArena::new(4, "solari_packed_indices"),
             bind_group: None,
             bind_group_layout,
-            assets: AssetState::new(),
+            assets: AssetState::new(texture_capacity.get()),
             instances: InstanceState::new(),
             lights: LightState::new(),
             tlas: TlasState::new(render_device),
@@ -133,6 +162,7 @@ pub fn prepare_raytracing_scene_resources(
     mesh_allocator: Res<MeshAllocator>,
     blas_manager: Res<BlasManager>,
     material_assets: Res<StandardMaterialAssets>,
+    wind: Res<super::wind::WindMeshes>,
     texture_assets: Res<RenderAssets<GpuImage>>,
     extracted_images: Res<ExtractedAssets<GpuImage>>,
     render_device: Res<RenderDevice>,
@@ -146,6 +176,8 @@ pub fn prepare_raytracing_scene_resources(
 
     // Roll light ids over before any removal or compaction writes this frame's translations
     bindings.lights.begin_frame(needs_previous_frame_data);
+
+    bindings.assets.material_fades.clone_from(&wind.material_fades);
 
     // Update material and texture assets
     bindings
@@ -176,6 +208,49 @@ pub fn prepare_raytracing_scene_resources(
 
     // Update the light set, now that emissive instances are resolved
     bindings.lights.update(&directional_lights);
+
+    if bindings.packed_geometry {
+        let mut dirty = bevy_platform::collections::HashSet::default();
+        for mesh in blas_manager.changed_meshes() {
+            if let Some(slice) = mesh_allocator.mesh_vertex_slice(mesh) {
+                dirty.insert(slice.buffer.id());
+            }
+            if let Some(slice) = mesh_allocator.mesh_index_slice(mesh) {
+                dirty.insert(slice.buffer.id());
+            }
+        }
+        let result = bindings
+            .vertex_arena
+            .update(
+                &bindings.instances.vertex_buffers,
+                &dirty,
+                &render_device,
+                &render_queue,
+            )
+            .and_then(|vertices| {
+                bindings
+                    .index_arena
+                    .update(
+                        &bindings.instances.index_buffers,
+                        &dirty,
+                        &render_device,
+                        &render_queue,
+                    )
+                    .map(|indices| vertices || indices)
+            });
+        match result {
+            Ok(replaced) => {
+                bindings.bind_groups.invalid |= replaced;
+                bindings.geometry_error = None;
+            }
+            Err(error) => {
+                if bindings.geometry_error.as_ref() != Some(&error) {
+                    tracing::error!("{error}");
+                }
+                bindings.geometry_error = Some(error);
+            }
+        }
+    }
 
     // Upload the above writes
     write_sparse_buffers(bindings, &render_device, &render_queue);
