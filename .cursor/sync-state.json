@@ -1,19 +1,19 @@
 {
-  "body": "fc9355b9398cfc7ca0a558f8abfb45732a67407ff95850efe109c5884343bb0c",
-  "revision": "0dfed2794a034bdd",
+  "body": "f8d642283eef051c0bd3d75089c64f5d75be964cd4d3004cae71f9cd1447e3b5",
+  "revision": "78067949158edd42",
   "extras": {
-    ".cursor/rules/001-missao.mdc": "b4b3d41051978e9efe0548011e270273ead1b551f389cc884e9242d6c2a99c7e",
-    ".cursor/rules/002-escopo-e-git.mdc": "e7a4d7f256209698f5f7292183ba2e7f16e9d5ba476b7257341e947fc882b69f",
-    ".cursor/rules/003-arquitetura.mdc": "93fa8141dfca904b5015d8081e317902d14ab0d6f43c71fbf5b706f25efac75c",
-    ".cursor/rules/004-editor.mdc": "f333bbe662534ec29186c97cba75e674654d2bce429342940bf97b7bcff243bb",
-    ".cursor/rules/005-objetos-e-prefabs.mdc": "aeb193e7a62fce254c8eaa3406c9f92eaef54740835d1e7d31b89118a4e45870",
-    ".cursor/rules/006-play-e-runtime.mdc": "749d33894d27c06c81c6f9bacca487c0f3921df2421410d3b00a53cd4f85381a",
-    ".cursor/rules/007-renderizacao.mdc": "c3a1afb9be3d014d8a7d0920d41f19e2187a186344e65b70bad34b618ed53f2d",
-    ".cursor/rules/008-fisica-e-gameplay.mdc": "8965372820beedfc89925bbb48ad40eef1beb0969a38177f365fc49fe718c0a7",
-    ".cursor/rules/009-terreno-vegetacao-e-vento.mdc": "b991dbc40955d6bf5f67cac7f71213f70653d19ae5b00b329c42241984f408e8",
-    ".cursor/rules/010-assets-e-desempenho.mdc": "4cda0355030e026c03813c4ab518f1099d651eed66d16d3ae6d241340be9ce8e",
-    ".cursor/rules/011-aceite-e-evidencias.mdc": "6028ed5f839071fa7f8342415e0172b0c102ae7cecac5e963c8c4725be04d605",
-    ".cursor/rules/012-economia-e-validacao.mdc": "36ea35d9694e8e0824d9332438455592d84dbf7e5486038eb8676212232ee423",
-    ".cursor/rules/013-organizacao-e-sincronizacao.mdc": "dbe5acd33e09788a1970a6fd3f0bb520e9fa6240f493a02866615d6d5576d8dc"
+    ".cursor/rules/001-missao.mdc": "658845245743e0855b31c83c7261bf94e09e6f4579dd8abccf478f7056979146",
+    ".cursor/rules/002-escopo-e-git.mdc": "e415d19ef4b998172ebc5c2aed1525db2958ec3ac6f09af302fe22af1764e053",
+    ".cursor/rules/003-arquitetura.mdc": "14359caf327dd7219a4d5e144516452c80df79e9ff41bc0004fe3174455df081",
+    ".cursor/rules/004-editor.mdc": "53740adea18afc425c6cf601c4a686f03a0f9db6a6a8c28ff683aa40e8e118aa",
+    ".cursor/rules/005-objetos-e-prefabs.mdc": "6f1e03da54c66e4cc32cdb3572c694a53103ca2146305812c69d4ff1651f2074",
+    ".cursor/rules/006-play-e-runtime.mdc": "e3f149b7f1eed9eb1972a7898351c6406eb497d89bd1bb2afe67704622ee5eba",
+    ".cursor/rules/007-renderizacao.mdc": "b35426d897f0efc640b3b72f84659be769b14c4d19747c93e8df860fc3f3b8c0",
+    ".cursor/rules/008-fisica-e-gameplay.mdc": "0e9fe214cd724b151c8c9492ebb6e1496b1ca7621313edb1b7312f40f0184e87",
+    ".cursor/rules/009-terreno-vegetacao-e-vento.mdc": "5a4e88554e7ca6977dc74be36f1768f329b51341a2f51cce0652053b3d56b904",
+    ".cursor/rules/010-assets-e-desempenho.mdc": "e551becb48dfe6a44e0b66b846eecfc2e637cee9fffa8b74070604735ebf68bd",
+    ".cursor/rules/011-aceite-e-evidencias.mdc": "088023f7ed466fc30b35ae81e7210d29a7e80518b83948b3f647fb818ca2307c",
+    ".cursor/rules/012-economia-e-validacao.mdc": "38c5fecda6598fe86be74efa5be6c4fd5cea52abe901e8212cf3b77e6173b364",
+    ".cursor/rules/013-organizacao-e-sincronizacao.mdc": "42fd1187e57bdce27147a02db1e6d2c4de7633ecbff3a67636f981775e891cfb"
   }
 }

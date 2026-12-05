@@ -10,3 +10,4 @@
 - O watcher propaga alterações; hook de commit e CI rejeitam divergências. Preserve os scripts existentes. Use `python scripts/dev.py` somente quando desenvolvimento com watcher fizer parte do escopo; não inicie processos só para editar documentação.
 - Se dois corpos divergirem, resolva a origem com `--source AGENTS.md`, `--source CLAUDE.md` ou `--source .cursor/rules/project.mdc`, conforme a fonte escolhida; nunca sobrescreva silenciosamente. Nesta migração, a fonte autorizada é exclusivamente `AGENTS.md`.
 - A revisão é gerada pelo sincronizador: não copie uma revisão anterior nem invente o marcador. Mudanças no conteúdo de uma SPEC não precisam ser duplicadas nas entradas.
+- Os hashes das regras textuais `.md` e `.mdc` normalizam quebras de linha para LF, assim como a leitura de seus corpos. Checkouts com LF ou CRLF devem produzir a mesma revisão; os demais arquivos adicionais mantêm o hash dos bytes originais.

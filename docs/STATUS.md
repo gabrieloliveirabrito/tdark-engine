@@ -1,5 +1,21 @@
 # Cobertura do plano
 
+## Sincronização das instruções e plataformas no CI — 5 de dezembro de 2026
+
+- Adicionada a exigência de pedido explícito da plataforma para WASM/web,
+  mobile e outros alvos adicionais nas entradas compartilhadas e na SPEC 012.
+  O CI deixou de instalar e verificar WASM automaticamente.
+- Corrigidos os hashes das regras `.md`/`.mdc`: LF e CRLF agora produzem a mesma
+  revisão, evitando divergência após o checkout do Git. As três entradas,
+  `.gitignore` e `.cursor/sync-state.json` foram regenerados pelo sincronizador.
+- Os testes do sincronizador passaram a copiar as regras numeradas e editar
+  o corpo autoral. Incluídas regressões para LF/CRLF, mudanças de conteúdo e
+  preservação dos bytes dos arquivos binários adicionais.
+- Validações executadas: `python scripts/sync_instructions.py --check` e
+  verificação do diff sem erros de whitespace. Testes Python, Cargo e builds
+  não foram executados localmente; o resultado do CI após o envio ao PR está
+  pendente.
+
 ## Terreno, vegetação e Game embutida — 4 de dezembro de 2026
 
 Esta seção substitui os limites da antiga **Prévia em janela** descrita abaixo.

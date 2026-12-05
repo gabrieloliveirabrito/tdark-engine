@@ -6,6 +6,7 @@
 - Trabalhe na branch `codex`; não misture a implementação Claude. PR somente por pedido explícito, em branch dedicada mantida ativa; não faça merge nem retorne à base automaticamente.
 - Não invente resultados, métricas ou suporte. Não entregue placeholders como recursos completos. Não reverta trabalho nem faça operações destrutivas sem autorização.
 - Não faça novas capturas de tela sem novo pedido explícito. Testes, clippy, cargo check, builds e formatação exigem pedido explícito ou plano aprovado; agrupe-os ao final do lote. Preserve caches; nunca execute `cargo clean` sem autorização.
+- Nunca teste, compile, instale targets ou valide WASM/WebAssembly, web, mobile ou outras plataformas adicionais sem pedido explícito do usuário para a plataforma. Um pedido genérico de implementação, correção, testes ou CI não autoriza ampliar os alvos.
 - Economize leituras: use `rg` em caminhos específicos, respeite os ignores e leia apenas arquivos necessários. Não percorra código, documentação, assets, logs ou SPECS inteiras por rotina. Não inicie watchers, crie subagentes ou automações sem necessidade concreta.
 - Ao concluir, informe mudanças, validações reais, pendências e bloqueios; registre o estado de forma concisa em `docs/STATUS.md`. Pare ao cumprir o aceite.
 
@@ -76,4 +77,4 @@ Ao trabalhar em organização e sincronização, leia e siga `SPECS/013-organiza
 
 <!-- cursor-additional-rules:end -->
 
-<!-- instructions-revision: 0dfed2794a034bdd -->
+<!-- instructions-revision: 78067949158edd42 -->
