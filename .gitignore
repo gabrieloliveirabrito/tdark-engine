@@ -1,0 +1,17 @@
+# Build outputs and local caches
+/target/
+/dist/
+/build/
+node_modules/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+Desktop.ini
+.claude/settings.local.json
+.claude/worktrees/
