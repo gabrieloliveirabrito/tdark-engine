@@ -149,7 +149,28 @@ impl NavMesh {
     }
     pub fn update(&mut self, scene: &Scene, terrain: &TerrainBake) -> BakeDelta {
         if self.auto_settings {
-            self.settings = NavigationSettings::for_scene(scene);
+            let next = NavigationSettings::for_scene(scene);
+            // Decomposing a rotated transform introduces sub-millimetre noise.
+            // Hashing those bits rebakes every tile while an agent merely turns.
+            let previous = [
+                self.settings.radius,
+                self.settings.height,
+                self.settings.max_slope_degrees,
+                self.settings.max_step,
+            ];
+            let candidate = [
+                next.radius,
+                next.height,
+                next.max_slope_degrees,
+                next.max_step,
+            ];
+            if previous
+                .into_iter()
+                .zip(candidate)
+                .any(|(a, b)| a != b && (a - b).abs() > EPS)
+            {
+                self.settings = next;
+            }
         }
         let obstacles = obstacles(scene, self.settings);
         let mut delta = BakeDelta::default();
@@ -483,6 +504,7 @@ fn obstacles(scene: &Scene, settings: NavigationSettings) -> Vec<Obstacle> {
     let mut out = vec![];
     for e in &scene.entities {
         if !e.enabled
+            || scene.is_intact_fragment(e.id)
             || e.living.is_some()
             || !e.navigation_obstacle && e.body != BodyKind::Fixed
             || e.collider.as_ref().is_none_or(|c| c.sensor)

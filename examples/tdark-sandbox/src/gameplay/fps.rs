@@ -229,7 +229,21 @@ impl FpsState {
                     );
                     let distance = hit.as_ref().map(|h| h.distance).unwrap_or(70.);
                     if let Some(hit) = hit {
-                        let victim = if scene.component::<Living>(hit.entity).is_some() {
+                        let structural = scene
+                            .component::<tdark_core::destruction::Destructible>(hit.entity)
+                            .is_some()
+                            || scene
+                                .parent_component::<tdark_core::destruction::Destructible>(
+                                    hit.entity,
+                                )
+                                .is_some();
+                        let prop_damaged = scene.damage(
+                            hit.entity,
+                            tdark_core::destruction::DamageSource::Bullet(damage),
+                        );
+                        let victim = if structural {
+                            None
+                        } else if scene.component::<Living>(hit.entity).is_some() {
                             Some(hit.entity)
                         } else {
                             scene
@@ -245,7 +259,7 @@ impl FpsState {
                                 })
                             })
                             .unwrap_or(false);
-                        if damaged {
+                        if damaged || prop_damaged {
                             self.hits += 1;
                         }
                     }

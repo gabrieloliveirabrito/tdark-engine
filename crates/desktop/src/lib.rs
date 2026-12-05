@@ -6,10 +6,12 @@ mod dock;
 mod environment;
 mod foliage;
 mod foliage_uniform;
+mod fracture_tools;
 mod game_module;
 mod graphics;
 mod headless;
 pub mod importer;
+mod model_health;
 mod native_panels;
 mod preview;
 mod projects;
@@ -281,6 +283,10 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
     graphics::configure_diagnostics(&mut app);
     diagnostics::install(&mut app);
     selection::install(&mut app);
+    if !runtime {
+        model_health::install(&mut app);
+        fracture_tools::install(&mut app);
+    }
     foliage::install(&mut app);
     surface_import::install(&mut app);
     vegetation_review::install(&mut app);

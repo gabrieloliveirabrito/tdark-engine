@@ -4,6 +4,8 @@ pub mod assets;
 pub mod audio;
 pub mod clock;
 pub mod components;
+pub mod destruction;
+pub mod fracture;
 pub mod game;
 pub mod geometry;
 pub mod graphics;

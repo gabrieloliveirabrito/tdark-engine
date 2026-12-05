@@ -1,5 +1,50 @@
 # Cobertura do plano
 
+## Destruição preparada e início do renderer nativo — 5 de dezembro de 2026
+
+- O trabalho anterior foi preservado no [PR #1](https://github.com/gabrieloliveirabrito/tdark-engine/pull/1),
+  sem merge. A branch órfã `claude` foi publicada com somente `.gitignore`,
+  `.gitattributes` e `CLAUDE.md`, no worktree `../tdark-engine-claude`.
+  Este lote está na branch `feature/native-renderer`, sem novo PR.
+- `Fraturar mesh` prepara cortes fechados offline e publica um prefab com peças
+  filhas, materiais e colisores convexos, preservando o asset original. O prefab
+  exibe o original intacto; peças ficam pré-carregadas e ocultas. A prévia no
+  Scene não ativa física. Mover peças explicitamente quebra aquela instância.
+  Tiros/impactos só ativam as peças durante a simulação. Massa, atrito,
+  amortecimento, restituição, empurrão, vida e resistência são configuráveis;
+  contato do personagem não danifica pilares por padrão. Scripts usam ABI 4.
+- Modelos importados agora têm seção de renderizador no Inspector. Defeitos
+  confirmados nos dados geram aviso e contorno vermelho somente no editor,
+  com revalidação assíncrona. TacticalSoldier passou na validação dos dados;
+  lentidão não é tratada como prova de asset defeituoso.
+- Corrigida uma causa de reconstrução da navegação: o ruído numérico na escala
+  de um personagem girando não deve alterar configurações estáticas. A regressão
+  reproduziu o defeito a 1 grau antes da correção. Ainda existem picos de
+  reconstrução em jogo; o desempenho do soldado não está totalmente resolvido.
+- Corrigida a janela preta da prévia standalone: ela executava a troca de API
+  do editor e podia desativar sua câmera 3D. Um teste cobre esse isolamento;
+  o diagnóstico agora rejeita câmera inativa. O usuário confirmou cenário e
+  modelos visíveis na nova execução, com passes 3D e pipelines sem erros.
+  As medições anteriores da janela preta não validam desempenho de renderização.
+- A execução raster Vulkan final durou 30 s na RTX 4050 Laptop, sem alterar
+  configurações salvas: 26 amostras, mediana de intervalo de quadro de 10,71 ms,
+  máximo amostrado de 291,30 ms e pico de navegação de 427,84 ms; a revisão da
+  navegação variou de 1 a 5. São amostras locais, não garantia de FPS ou paridade.
+- `renderer` e `rhi` implementam Vulkan nativo independente de Bevy: memória,
+  buffers, transferências sincronizadas, raster offscreen com profundidade,
+  PBR básico, luz e tone mapping. DXC fica no cache local, fixado por hash.
+  Conteúdo sem suporte retorna erro. O editor/runtime principal continua Bevy.
+- Validação Windows: testes direcionados de core (37), desktop (7, mais a
+  regressão da câmera), ciclo do soldado (2), transferências Vulkan (1) e PBR
+  nativo (2) passaram. Editor e módulo de scripts compilados; clippy dos novos
+  crates com `--no-deps` passou. Sincronização documental e whitespace verificados.
+  Nenhuma captura nova ou compilação para plataformas adicionais foi realizada.
+- Pendentes: eliminar os demais picos de navegação, validar manualmente todo o
+  fluxo de fratura/undo no Inspector, migrar apresentação, assets, animação,
+  áudio/input e editor para o backend nativo, implementar paridade de sombras,
+  reflexos, RT/PT, denoising e upscalers. DX12/Metal nativos e o nível das
+  referências Control/FC5/CryEngine permanecem marcos futuros.
+
 ## Sincronização das instruções e plataformas no CI — 5 de dezembro de 2026
 
 - Adicionada a exigência de pedido explícito da plataforma para WASM/web,

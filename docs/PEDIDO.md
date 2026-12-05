@@ -58,3 +58,33 @@ Este resumo complementa o plano original; os requisitos detalhados e o aceite pe
   real de RT/Path Tracing/DLSS no DirectX precisam de evidência própria.
 - Preserve código legível e prepare branches `development` e `codex` para
   comparar esta implementação com uma versão futura do Claude.
+
+## Plano aprovado — 5 de dezembro de 2026
+
+- Primeiro preservar o lote existente em PR dedicado, sem merge. Depois criar
+  `claude` órfã, contendo somente `.gitignore`, `.gitattributes` e `CLAUDE.md`
+  geral, em worktree separado. Continuar a implementação em branch própria.
+- Investigar primeiro o TacticalSoldier: o problema ocorre também em raster,
+  com oscilações próximas de 1 FPS enquanto vivo. Comparar IA, animação e modelo
+  isoladamente; preservar geometria/texturas originais e medir antes de atribuir
+  o defeito ao asset. Modelos com defeito confirmado nos dados recebem contorno
+  vermelho e causa no Inspector somente no Scene editorial, com revalidação.
+- `Fraturar mesh` é uma operação de preparação no renderizador do Inspector.
+  Seu produto é um prefab com peças filhas e recursos de geometria associados.
+  O prefab permanece montado fora do runtime; somente comandos explícitos ou
+  edição manual das peças alteram esse estado. A destruição do jogo altera a
+  instância, preservando o prefab e o modelo original.
+- Massa, atrito, restituição, amortecimento, força de empurrão, vida estrutural,
+  fontes de dano e resistência a impactos devem ser configuráveis antes da
+  preparação. Objetos dinâmicos leves podem tombar; estruturas fixas não recebem
+  dano pelo simples contato com o personagem por padrão. Tiros podem consumir
+  a vida da estrutura e liberar suas peças físicas.
+- Migrar gradualmente de Bevy para Rust com RHI nativo: Vulkan em Windows/Linux
+  primeiro, DX12 depois, Metal/macOS em marco posterior. `renderer` consome
+  contratos de cena sem depender de `EditorState`; `rhi` encapsula APIs nativas,
+  memória, recursos e sincronização. `core` permanece independente desses crates.
+  Manter as funções existentes até que seus equivalentes sejam validados.
+- A referência de qualidade continua sendo Control para interação/destruição,
+  FC5 para vegetação e CryEngine para editor, com mapas delimitados. Esses alvos
+  não estão concluídos pelo primeiro lote. Economizar contexto, builds e quota;
+  não gerar novas capturas de tela.

@@ -185,6 +185,11 @@ fn remap(entity: &mut SceneEntity, ids: &BTreeMap<EntityId, EntityId>) -> Result
     if let Some(anchor) = &mut entity.camera_anchor {
         anchor.camera = map(anchor.camera)?;
     }
+    if let Some(config) = &mut entity.destructible {
+        for fragment in &mut config.fragments {
+            *fragment = map(*fragment)?;
+        }
+    }
     entity.id = id;
     Ok(())
 }

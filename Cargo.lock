@@ -6632,6 +6632,7 @@ dependencies = [
 name = "tdark-desktop"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "bevy",
  "bevy_egui",
  "bevy_framegen",
@@ -6639,12 +6640,30 @@ dependencies = [
  "gltf",
  "libloading",
  "memmap2",
+ "percent-encoding",
  "rfd",
  "serde",
  "serde_json",
  "sysinfo",
  "tdark-core",
  "windows 0.62.0",
+]
+
+[[package]]
+name = "tdark-renderer"
+version = "0.1.0"
+dependencies = [
+ "tdark-core",
+ "tdark-rhi",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tdark-rhi"
+version = "0.1.0"
+dependencies = [
+ "ash",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

@@ -171,6 +171,8 @@ pub struct LightingSource {
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, SceneType)]
 pub struct CharacterController {
+    #[serde(default = "default_push_force")]
+    pub push_force_newtons: f32,
     pub step_height: f32,
     pub slope_degrees: f32,
     pub snap_distance: f32,
@@ -179,12 +181,16 @@ pub struct CharacterController {
 impl Default for CharacterController {
     fn default() -> Self {
         Self {
+            push_force_newtons: default_push_force(),
             step_height: 0.35,
             slope_degrees: 45.,
             snap_distance: 0.25,
             jump_speed: 5.5,
         }
     }
+}
+fn default_push_force() -> f32 {
+    48.
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, SceneType)]
 pub struct RigidBody {
@@ -443,6 +449,9 @@ pub struct SceneEntity {
     #[component]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub camera_anchor: Option<CameraAnchor>,
+    #[component]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub destructible: Option<crate::destruction::Destructible>,
 }
 impl SceneEntity {
     pub fn primitive(kind: Primitive, position: Vec3) -> Self {
@@ -491,6 +500,7 @@ impl SceneEntity {
             planar_reflection: None,
             reflection_probe: None,
             camera_anchor: None,
+            destructible: None,
         }
     }
     pub fn living() -> Self {
@@ -912,13 +922,30 @@ impl Scene {
                 return Err(format!("RigidBody inválido: {}", e.name));
             }
             if let Some(c) = &e.character_controller
-                && (!nonnegative(c.step_height)
+                && (!nonnegative(c.push_force_newtons)
+                    || !nonnegative(c.step_height)
                     || !nonnegative(c.snap_distance)
                     || !nonnegative(c.jump_speed)
                     || !c.slope_degrees.is_finite()
                     || !(0. ..90.).contains(&c.slope_degrees))
             {
                 return Err(format!("CharacterController inválido: {}", e.name));
+            }
+            if let Some(config) = &e.destructible {
+                config.validate()?;
+                let ids = config
+                    .fragments
+                    .iter()
+                    .copied()
+                    .collect::<std::collections::HashSet<_>>();
+                if ids.len() != config.fragments.len()
+                    || ids.iter().any(|id| {
+                        self.entity(*id)
+                            .is_none_or(|part| part.parent != Some(e.id))
+                    })
+                {
+                    return Err(format!("Fragmentos inválidos: {}", e.name));
+                }
             }
             if let Some(f) = &e.footsteps
                 && (!f.stride_metres.is_finite()

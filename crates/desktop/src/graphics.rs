@@ -26,6 +26,8 @@ use tdark_core::graphics::{
 
 #[derive(Resource, Default, Clone, Serialize, Deserialize)]
 pub struct GraphicsStatus {
+    pub scene_camera_active: bool,
+    pub simulation: Option<tdark_core::simulation::RuntimeMetrics>,
     pub vegetation: crate::foliage::VegetationStats,
     pub terrain_materials: crate::soil::SoilStats,
     pub frame_interval_ms: f64,
@@ -277,6 +279,7 @@ pub fn apply(
 ) {
     let _timer = resources.timings.measure("graphics");
     status.frame_interval_ms = f64::from(state.cpu_ms);
+    status.simulation = state.live.as_ref().map(|snapshot| snapshot.metrics.clone());
     status.recent_max_frame_interval_ms =
         state.frame_times.iter().copied().fold(0., f32::max).into();
     status.cpu_stage_ms = resources.timings.snapshot();
@@ -324,7 +327,8 @@ pub fn apply(
     if let Ok(health) = pipeline_health.0.lock() {
         status.pipeline_health = health.clone();
     }
-    if let Ok((_, _, transform)) = camera.single() {
+    if let Ok((_, camera, transform)) = camera.single() {
+        status.scene_camera_active = camera.is_active;
         status.camera_position = transform.translation().to_array();
     }
     if !report.0 {

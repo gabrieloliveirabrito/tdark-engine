@@ -238,6 +238,7 @@ pub fn sync_scene(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut transforms: Query<&mut Transform, With<ObjectId>>,
+    mut visibility: Query<&mut Visibility, With<ObjectId>>,
     assets: Res<AssetServer>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
 ) {
@@ -277,6 +278,11 @@ pub fn sync_scene(
             e.ragdoll.as_ref().is_some_and(|r| r.enabled)
         );
         let signature = format!("{signature}:{:?}", e.surface_mesh);
+        let visible = if state.render_visible(e.id) {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        };
         if cache
             .objects
             .get(&e.id)
@@ -289,6 +295,9 @@ pub fn sync_scene(
         if let Some((entity, _)) = cache.objects.get(&e.id) {
             if let Ok(mut t) = transforms.get_mut(*entity) {
                 t.set_if_neq(transform);
+            }
+            if let Ok(mut current) = visibility.get_mut(*entity) {
+                current.set_if_neq(visible);
             }
             continue;
         }
@@ -365,6 +374,7 @@ pub fn sync_scene(
         } else {
             continue;
         };
+        commands.entity(entity).insert(visible);
         if let Some(light) = &e.lighting {
             let color = Color::srgb(light.color[0], light.color[1], light.color[2]);
             if light.directional {
@@ -1126,6 +1136,23 @@ pub fn gizmos(state: Res<EditorState>, cache: Res<RenderCache>, mut gizmos: Gizm
         return;
     }
     let color = Color::srgb(0.52, 0.84, 0.65);
+    for entity in &state.active_scene().entities {
+        if entity
+            .gltf_asset
+            .as_ref()
+            .is_some_and(|asset| state.model_issues.contains_key(asset))
+            && state.active_scene().enabled_in_hierarchy(entity.id)
+        {
+            let matrix = state.render_matrix(entity.id);
+            let (_, rotation, position) = matrix.to_scale_rotation_translation();
+            gizmos.cube(
+                Transform::from_translation(position)
+                    .with_rotation(rotation)
+                    .with_scale(entity.dimensions()),
+                Color::srgb(1., 0.05, 0.05),
+            );
+        }
+    }
     if state.navigation_debug {
         if let Some(nav) = &cache.nav {
             for polygon in nav.polygons() {

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/core", "crates/derive", "crates/desktop", "crates/services"]
+members = ["crates/core", "crates/derive", "crates/desktop", "crates/services", "crates/rhi", "crates/renderer"]
 exclude = ["vendor/bevy_render", "vendor/bevy_solari", "examples/tdark-sandbox"]
 resolver = "2"
 

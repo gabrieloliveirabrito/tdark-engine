@@ -452,11 +452,13 @@ mod tests {
                 events,
                 ..Default::default()
             };
-            let _ = context.run_ui(input, |ui| {
+            let mut output = context.run_ui(input, |ui| {
                 let response = hierarchy_row(ui, 42, false, "Object 42".into());
                 center = response.rect.center();
                 clicked |= response.clicked();
             });
+            // Input-only harness: no painter consumes these texture updates.
+            output.textures_delta.clear();
             center
         };
         let point = frame(vec![]);

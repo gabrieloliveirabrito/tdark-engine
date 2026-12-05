@@ -587,6 +587,79 @@ pub(crate) fn entity_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
         }
     }
     ui.separator();
+    if e.collider.is_some() || e.mesh.is_some() || e.gltf_asset.is_some() {
+        section(ui, "FÍSICA · CORPO RÍGIDO");
+        if e.collider.is_none() {
+            ui.weak("Adicione um colisor para simular física neste objeto.");
+            if ui.button("Adicionar colisor").clicked() {
+                e.collider = Some(Default::default());
+            }
+        }
+        egui::ComboBox::from_id_salt("physical_body_kind")
+            .selected_text(match e.body {
+                BodyKind::Fixed => "Fixo · estrutura",
+                BodyKind::Dynamic => "Dinâmico · objeto móvel",
+                BodyKind::Character => "Personagem",
+            })
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut e.body, BodyKind::Fixed, "Fixo · estrutura");
+                ui.selectable_value(&mut e.body, BodyKind::Dynamic, "Dinâmico · objeto móvel");
+                ui.selectable_value(&mut e.body, BodyKind::Character, "Personagem");
+            });
+        if let Some(body) = &mut e.rigid_body {
+            ui.horizontal(|ui| {
+                ui.label("Massa · kg");
+                ui.add(
+                    egui::DragValue::new(&mut body.mass_kg)
+                        .speed(0.1)
+                        .range(0.000001..=1_000_000.),
+                );
+            });
+            ui.horizontal(|ui| {
+                ui.label("Amortecimento linear");
+                ui.add(
+                    egui::DragValue::new(&mut body.linear_damping)
+                        .speed(0.01)
+                        .range(0. ..=1000.),
+                );
+            });
+            ui.horizontal(|ui| {
+                ui.label("Amortecimento angular");
+                ui.add(
+                    egui::DragValue::new(&mut body.angular_damping)
+                        .speed(0.01)
+                        .range(0. ..=1000.),
+                );
+            });
+            ui.checkbox(&mut body.ccd, "Detecção contínua de colisões");
+        } else if ui.button("Adicionar propriedades de massa").clicked() {
+            e.rigid_body = Some(Default::default());
+        }
+        if let Some(collider) = &mut e.collider {
+            ui.horizontal(|ui| {
+                ui.label("Atrito");
+                ui.add(
+                    egui::DragValue::new(&mut collider.friction)
+                        .speed(0.01)
+                        .range(0. ..=10.),
+                );
+            });
+            ui.horizontal(|ui| {
+                ui.label("Restituição");
+                ui.add(
+                    egui::DragValue::new(&mut collider.restitution)
+                        .speed(0.01)
+                        .range(0. ..=1.),
+                );
+            });
+        }
+    }
+    if let Some(controller) = &mut e.character_controller {
+        ui.horizontal(|ui| {
+            ui.label("Força de empurrão · N");
+            ui.add(egui::DragValue::new(&mut controller.push_force_newtons).range(0. ..=10000.));
+        });
+    }
     if let Some(living) = &mut e.living {
         section(ui, "LIVING · TDARK_CORE::SCENE::LIVING");
         ui.horizontal(|ui| {
@@ -617,6 +690,24 @@ pub(crate) fn entity_inspector(state: &mut EditorState, ui: &mut egui::Ui) {
         ui.add(egui::Slider::new(&mut mesh.metallic, 0. ..=1.).text("Metálico"));
         ui.add(egui::Slider::new(&mut mesh.roughness, 0.05..=1.).text("Rugosidade"));
     }
+    if let Some(asset) = &e.gltf_asset {
+        section(ui, "RENDERIZADOR DE MODELO");
+        ui.label(asset);
+        ui.weak(if e.animator.is_some() {
+            "Malha com animação / skinning"
+        } else {
+            "Modelo importado"
+        });
+        if let Some(error) = state.model_issues.get(asset) {
+            ui.colored_label(egui::Color32::LIGHT_RED, "Modelo com defeito nos dados");
+            ui.label(error);
+            ui.weak("Corrija ou substitua o arquivo de origem. O aviso é exclusivo do editor.");
+        }
+        if ui.button("Revalidar modelo").clicked() {
+            state.model_recheck = Some(asset.clone());
+        }
+    }
+    crate::fracture_tools::inspector(state, &mut e, ui);
     if let Some(anchor) = &mut e.camera_anchor {
         section(ui, "CAMERA ANCHOR");
         ui.label(format!("Câmera: #{}", anchor.camera));
