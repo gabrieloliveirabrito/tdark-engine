@@ -38,7 +38,11 @@ impl GameModule {
                 .map_err(|e| e.to_string())?;
         let api = unsafe { entry() };
         if api.version != tdark_core::plugin::ABI_VERSION {
-            return Err("Versão incompatível do módulo de scripts".into());
+            return Err(format!(
+                "Módulo de scripts ABI {}; a engine exige ABI {}. Recompile o módulo do projeto antes de jogar.",
+                api.version,
+                tdark_core::plugin::ABI_VERSION
+            ));
         }
         Ok(Arc::new(Self {
             api,
@@ -55,6 +59,7 @@ impl GameModule {
         Ok(ModuleSimulation {
             module: self.clone(),
             handle,
+            snapshot: Snapshot::initial(scene.clone()),
         })
     }
     pub fn classes(self: &Arc<Self>) -> Result<Vec<ClassDefinition>, String> {
@@ -76,6 +81,7 @@ impl Drop for GameModule {
 pub struct ModuleSimulation {
     module: Arc<GameModule>,
     handle: *mut c_void,
+    snapshot: Snapshot,
 }
 // The pointer exclusively owns a Send + Sync Simulation in the module. Calls
 // require &mut self, so ECS cannot invoke it concurrently or alias its buffer.
@@ -90,9 +96,15 @@ impl ModuleSimulation {
         }
         // Borrowed module memory stays valid until the next command. Decode now.
         let bytes = unsafe { std::slice::from_raw_parts(reply.data, reply.length) };
-        let reply: Reply = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        let mut reply: Reply = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
         if let Some(error) = &reply.error {
             return Err(error.clone());
+        }
+        if let Some(snapshot) = reply.snapshot.take() {
+            self.snapshot = snapshot;
+        }
+        if let Some(delta) = reply.delta.take() {
+            delta.apply(&mut self.snapshot)?;
         }
         Ok(reply)
     }
@@ -113,13 +125,13 @@ impl EmbeddedRuntime {
                 simulation.advance(delta_seconds, input);
                 Ok(simulation.snapshot())
             }
-            Self::Module(simulation) => simulation
-                .command(Command::Advance {
+            Self::Module(simulation) => {
+                simulation.command(Command::Advance {
                     delta_seconds,
                     input: input.clone(),
-                })?
-                .snapshot
-                .ok_or("Scripts não retornaram estado".into()),
+                })?;
+                Ok(simulation.snapshot.clone())
+            }
         }
     }
     pub fn edit(&mut self, edit: SceneEdit) -> Result<(), String> {

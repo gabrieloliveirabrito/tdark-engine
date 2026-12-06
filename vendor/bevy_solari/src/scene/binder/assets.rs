@@ -1,7 +1,7 @@
 use super::{
+    StandardMaterialAssets,
     allocator::{RetainedBindingArray, SlotAllocator},
     instances::InstanceState,
-    StandardMaterialAssets,
 };
 use bevy_asset::AssetId;
 use bevy_color::{ColorToComponents, LinearRgba};
@@ -38,14 +38,19 @@ pub struct GpuMaterial {
     perceptual_roughness: f32,
     emissive: Vec3,
     metallic: f32,
-    _padding: Vec3,
+    alpha_cutoff: f32,
+    base_alpha: f32,
+    double_sided: u32,
     reflectance: f32,
+    visibility_range: [f32; 4],
 }
 
 impl_atomic_pod!(GpuMaterial, GpuMaterialBlob);
 
 /// Stable material and texture slots, plus the retry state for assets that aren't ready yet.
 pub struct AssetState {
+    texture_capacity: u32,
+    pub material_fades: HashMap<AssetId<StandardMaterial>, [f32; 2]>,
     pub textures: RetainedBindingArray<AssetId<Image>, (TextureView, Sampler)>,
     pub materials: AtomicSparseBufferVec<GpuMaterial>,
     pub material_slots: SlotAllocator<AssetId<StandardMaterial>>,
@@ -58,8 +63,10 @@ pub struct AssetState {
 }
 
 impl AssetState {
-    pub fn new() -> Self {
+    pub fn new(texture_capacity: u32) -> Self {
         Self {
+            texture_capacity,
+            material_fades: HashMap::default(),
             textures: RetainedBindingArray::new(),
             materials: AtomicSparseBufferVec::new(BufferUsages::STORAGE, "solari_materials".into()),
             material_slots: SlotAllocator::new(),
@@ -153,17 +160,17 @@ impl AssetState {
             *slot = Some(image_id);
         }
 
-        if self.new_texture_count(&textures) > self.textures.vacancies(MAX_TEXTURE_COUNT.get()) {
+        if self.new_texture_count(&textures) > self.textures.vacancies(self.texture_capacity) {
             // At the limit, release the old set once so a replacement can reuse those slots
             self.release_material_textures(material_id);
             self.material_textures.remove(&material_id);
 
-            if self.new_texture_count(&textures) > self.textures.vacancies(MAX_TEXTURE_COUNT.get())
+            if self.new_texture_count(&textures) > self.textures.vacancies(self.texture_capacity)
             {
                 once!(warn!(
                     "Solari scene needs more than {} textures. Materials past that limit will not \
                      be rendered.",
-                    MAX_TEXTURE_COUNT.get()
+                    self.texture_capacity
                 ));
                 self.defer_material(material_id, instances);
                 return;
@@ -176,7 +183,7 @@ impl AssetState {
             let image = texture_assets.get(image_id).unwrap();
             if let Some(slot) = self
                 .textures
-                .acquire(image_id, MAX_TEXTURE_COUNT.get(), || {
+                .acquire(image_id, self.texture_capacity, || {
                     (image.texture_view.clone(), image.sampler.clone())
                 })
             {
@@ -203,7 +210,14 @@ impl AssetState {
                 emissive,
                 metallic: material.metallic.clamp(0.0, 1.0),
                 reflectance: material.reflectance,
-                _padding: Vec3::ZERO,
+                visibility_range: self.material_fades.get(&material_id)
+                    .map(|range| [range[0], range[1], 0., 0.]).unwrap_or([0.; 4]),
+                alpha_cutoff: match material.alpha_mode {
+                    bevy_material::AlphaMode::Mask(cutoff) => cutoff,
+                    _ => -1.,
+                },
+                base_alpha: LinearRgba::from(material.base_color).alpha,
+                double_sided: u32::from(material.double_sided),
             },
         );
 

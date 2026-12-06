@@ -5,6 +5,7 @@ use tdark_core::{game::GameCode, physics::Physics, scene::Scene};
 pub struct SandboxGame {
     input: tdark_core::simulation::InputFrame,
     fps: crate::gameplay::fps::FpsState,
+    soldiers: crate::gameplay::soldier::Soldiers,
 }
 impl GameCode for SandboxGame {
     fn receive_input(&mut self, input: &tdark_core::simulation::InputFrame) {
@@ -12,6 +13,7 @@ impl GameCode for SandboxGame {
     }
     fn before_physics(&mut self, scene: &mut Scene, physics: &Physics, dt: f32) {
         self.fps.tick(scene, physics, &self.input, dt);
+        self.soldiers.tick(scene, physics, dt);
         let Some(player) = scene
             .entities
             .iter()

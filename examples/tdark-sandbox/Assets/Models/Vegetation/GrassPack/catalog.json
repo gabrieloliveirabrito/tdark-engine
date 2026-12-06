@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Grass main aged",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 0,
+    "material": 0,
+    "height": 0.23716486990451813,
+    "fade": [
+      45,
+      60
+    ],
+    "weight": 1
+  },
+  {
+    "name": "Grass main aged.001",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 1,
+    "material": 0,
+    "height": 0.2476527877151966,
+    "fade": [
+      45,
+      60
+    ],
+    "weight": 1
+  },
+  {
+    "name": "Grass main aged.002",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 2,
+    "material": 0,
+    "height": 0.27360833063721657,
+    "fade": [
+      45,
+      60
+    ],
+    "weight": 1
+  },
+  {
+    "name": "Grass main dry",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 3,
+    "material": 0,
+    "height": 0.25117509439587593,
+    "fade": [
+      45,
+      60
+    ],
+    "weight": 1
+  },
+  {
+    "name": "Grass main dry.001",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 4,
+    "material": 0,
+    "height": 0.2516271397471428,
+    "fade": [
+      45,
+      60
+    ],
+    "weight": 1
+  },
+  {
+    "name": "Grass main dry.002",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 5,
+    "material": 0,
+    "height": 0.3063172213733196,
+    "fade": [
+      45,
+      60
+    ],
+    "weight": 1
+  },
+  {
+    "name": "Grass main fresh",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 6,
+    "material": 0,
+    "height": 0.2569797933101654,
+    "fade": [
+      45,
+      60
+    ],
+    "weight": 1
+  },
+  {
+    "name": "Grass main fresh.001",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 7,
+    "material": 0,
+    "height": 0.23694883659482002,
+    "fade": [
+      45,
+      60
+    ],
+    "weight": 1
+  },
+  {
+    "name": "Grass main fresh.002",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 8,
+    "material": 0,
+    "height": 0.249758068472147,
+    "fade": [
+      45,
+      60
+    ],
+    "weight": 1
+  },
+  {
+    "name": "Grass tall high",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 9,
+    "material": 1,
+    "height": 0.9960104003548622,
+    "fade": [
+      70,
+      90
+    ],
+    "weight": 0.3
+  },
+  {
+    "name": "Grass tall high.001",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 10,
+    "material": 1,
+    "height": 0.9332756996154785,
+    "fade": [
+      70,
+      90
+    ],
+    "weight": 0.3
+  },
+  {
+    "name": "Grass tall high.002",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 11,
+    "material": 1,
+    "height": 0.9758308194577694,
+    "fade": [
+      70,
+      90
+    ],
+    "weight": 0.3
+  },
+  {
+    "name": "Grass tall low",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 12,
+    "material": 1,
+    "height": 0.49595825001597404,
+    "fade": [
+      70,
+      90
+    ],
+    "weight": 0.3
+  },
+  {
+    "name": "Grass tall low.001",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 13,
+    "material": 1,
+    "height": 0.5236544944345951,
+    "fade": [
+      70,
+      90
+    ],
+    "weight": 0.3
+  },
+  {
+    "name": "Grass tall low.002",
+    "asset": "Models/Vegetation/GrassPack/Grass.gltf",
+    "mesh": 14,
+    "material": 1,
+    "height": 0.4735918529331684,
+    "fade": [
+      70,
+      90
+    ],
+    "weight": 0.3
+  }
+]

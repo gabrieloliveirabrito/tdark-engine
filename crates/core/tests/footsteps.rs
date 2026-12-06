@@ -13,6 +13,8 @@ fn animator() -> Animator {
         speed: 1.,
         duration_seconds: 1.,
         foot_markers: vec![0.25, 0.75],
+        once: false,
+        restart: 0,
     }
 }
 fn walking(markers: bool) -> (Simulation, u64) {

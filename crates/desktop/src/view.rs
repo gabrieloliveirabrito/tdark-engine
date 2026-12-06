@@ -35,6 +35,8 @@ pub struct ObjectId;
 #[derive(Component)]
 pub struct TerrainTag;
 #[derive(Component)]
+pub struct TerrainTileId(pub TileId);
+#[derive(Component)]
 pub(crate) struct AudioMix {
     bus: AudioBus,
     source_volume: f32,
@@ -44,6 +46,7 @@ pub(crate) struct AnimationToPlay {
     source_id: u64,
     graph: Handle<AnimationGraph>,
     index: AnimationNodeIndex,
+    clip: usize,
 }
 #[derive(Resource, Default)]
 pub struct RenderCache {
@@ -172,6 +175,7 @@ pub fn setup(
     });
 }
 pub fn interface(
+    timings: Res<crate::diagnostics::CpuTimings>,
     mut contexts: EguiContexts,
     mut state: ResMut<EditorState>,
     window: Single<&Window, With<PrimaryWindow>>,
@@ -179,7 +183,17 @@ pub fn interface(
     mut images: ResMut<Assets<Image>>,
     graphics: Res<crate::graphics::GraphicsStatus>,
 ) -> Result {
-    state.graphics_status = graphics.clone();
+    let _timer = timings.measure("interface");
+    state.editor_backend = graphics.backend.clone();
+    state.graphics_status = if state.game_view {
+        state
+            .preview
+            .as_ref()
+            .map(|p| p.status.clone())
+            .unwrap_or_else(|| graphics.clone())
+    } else {
+        graphics.clone()
+    };
     if let Some(nav) = &cache.nav {
         state.navigation_summary = (nav.polygon_count(), nav.tiles.len(), nav.last_rebuilt.len());
     }
@@ -190,6 +204,9 @@ pub fn interface(
         ui::runtime_ui(&mut state, ctx);
     } else {
         ui::editor_ui(&mut state, ctx);
+    }
+    if !state.standalone {
+        ui::fps_corner(&state, ctx);
     }
     let rect = state.viewport;
     let scale = window.scale_factor();
@@ -214,15 +231,18 @@ pub fn interface(
 }
 #[allow(clippy::too_many_arguments)]
 pub fn sync_scene(
+    timings: Res<crate::diagnostics::CpuTimings>,
     mut commands: Commands,
     state: Res<EditorState>,
     mut cache: ResMut<RenderCache>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut transforms: Query<&mut Transform, With<ObjectId>>,
+    mut visibility: Query<&mut Visibility, With<ObjectId>>,
     assets: Res<AssetServer>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
 ) {
+    let _timer = timings.measure("sync_scene");
     if state.launcher {
         return;
     }
@@ -254,9 +274,15 @@ pub fn sync_scene(
             e.gltf_asset,
             e.lighting,
             e.audio,
-            e.animator,
+            e.animator.as_ref().map(|animator| &animator.asset),
             e.ragdoll.as_ref().is_some_and(|r| r.enabled)
         );
+        let signature = format!("{signature}:{:?}", e.surface_mesh);
+        let visible = if state.render_visible(e.id) {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        };
         if cache
             .objects
             .get(&e.id)
@@ -270,9 +296,37 @@ pub fn sync_scene(
             if let Ok(mut t) = transforms.get_mut(*entity) {
                 t.set_if_neq(transform);
             }
+            if let Ok(mut current) = visibility.get_mut(*entity) {
+                current.set_if_neq(visible);
+            }
             continue;
         }
-        let entity = if let Some(r) = &e.mesh {
+        let entity = if let Some(surface) = e.surface_mesh.as_ref().filter(|surface| surface.render)
+        {
+            let material = materials.add(StandardMaterial {
+                base_color: Color::srgb(
+                    surface.material.tint[0],
+                    surface.material.tint[1],
+                    surface.material.tint[2],
+                ),
+                base_color_texture: (!surface.material.base_color.is_empty())
+                    .then(|| assets.load(surface.material.base_color.clone())),
+                normal_map_texture: (!surface.material.normal.is_empty())
+                    .then(|| assets.load(surface.material.normal.clone())),
+                cull_mode: None,
+                double_sided: true,
+                perceptual_roughness: 0.9,
+                ..default()
+            });
+            commands
+                .spawn((
+                    Mesh3d(meshes.add(crate::foliage::surface_mesh(surface))),
+                    MeshMaterial3d(material),
+                    transform,
+                    ObjectId,
+                ))
+                .id()
+        } else if let Some(r) = &e.mesh {
             let key = (r.primitive, r.tessellation);
             let handle = cache
                 .meshes
@@ -315,11 +369,12 @@ pub fn sync_scene(
                 ))
                 .observe(play_animation_when_ready)
                 .id()
-        } else if e.lighting.is_some() || e.audio.is_some() {
+        } else if e.lighting.is_some() || e.audio.is_some() || e.reflection_probe.is_some() {
             commands.spawn((transform, ObjectId)).id()
         } else {
             continue;
         };
+        commands.entity(entity).insert(visible);
         if let Some(light) = &e.lighting {
             let color = Color::srgb(light.color[0], light.color[1], light.color[2]);
             if light.directional {
@@ -349,12 +404,14 @@ pub fn sync_scene(
                 source_id: e.id,
                 graph: graphs.add(graph),
                 index,
+                clip: anim.clip,
             });
         }
         if e.ragdoll.is_some() {
             commands.entity(entity).insert(crate::rig::RigRoot(e.id));
         }
         if let Some(source) = &e.audio
+            && !state.render_worker
             && source.looping
             && !source.path.is_empty()
         {
@@ -410,6 +467,7 @@ pub fn sync_scene(
                 MeshMaterial3d(terrain_material.clone()),
                 Transform::default(),
                 TerrainTag,
+                TerrainTileId(id),
             ))
             .id();
         cache.terrain_entities.insert(id, (entity, generation));
@@ -426,14 +484,15 @@ pub fn sync_scene(
                 (world_scale * 10000.).round() / 10000.
             };
             format!(
-                "{}:{}:{:?}:{:?}:{:?}:{:?}:{:?}",
+                "{}:{}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}",
                 e.id,
                 e.enabled,
                 e.body,
                 e.collider,
                 e.collider_dimensions(),
                 scale,
-                e.ragdoll.as_ref().map(|r| (&r.setup, r.enabled))
+                e.ragdoll.as_ref().map(|r| (&r.setup, r.enabled)),
+                e.surface_mesh,
             )
         })
         .collect::<String>();
@@ -474,6 +533,7 @@ pub fn sync_scene(
 }
 #[allow(clippy::too_many_arguments)] // Bevy system parameters are independent resources.
 pub fn update(
+    timings: Res<crate::diagnostics::CpuTimings>,
     mut commands: Commands,
     mut state: ResMut<EditorState>,
     time: Res<Time>,
@@ -490,11 +550,27 @@ pub fn update(
     assets: Res<AssetServer>,
     mut contexts: EguiContexts,
 ) {
+    let _timer = timings.measure("update");
     let (window, mut cursor_options) = window.into_inner();
     let dt = time.delta_secs().min(0.25);
     state.elapsed += dt;
     crate::projects::poll_build(&mut state);
-    crate::projects::watch_code(&mut state);
+    {
+        let _timer = timings.measure("code_watch");
+        crate::projects::watch_code(&mut state);
+    }
+    crate::preview::poll(&mut state);
+    if state.render_worker {
+        return;
+    }
+    state.cpu_ms = real_time.delta_secs() * 1000.;
+    let ms = state.cpu_ms;
+    if ms.is_finite() && ms > 0. {
+        state.frame_times.push_back(ms);
+        if state.frame_times.len() > 600 {
+            state.frame_times.pop_front();
+        }
+    }
     if state.launcher {
         if state.auto_capture && state.elapsed > 3. && state.capture_index == 0 {
             state.capture("inicio-projetos");
@@ -512,12 +588,6 @@ pub fn update(
         }
         return;
     }
-    state.cpu_ms = time.delta_secs() * 1000.;
-    let ms = state.cpu_ms;
-    state.frame_times.push_back(ms);
-    if state.frame_times.len() > 600 {
-        state.frame_times.pop_front();
-    }
     stats.0 += dt;
     if stats.0 > 1. {
         stats.0 = 0.;
@@ -534,8 +604,9 @@ pub fn update(
     // Confirmation deadlines must expire even when virtual time is paused or a
     // long frame is clamped by Bevy's simulation clock.
     state.settings.tick(real_time.delta());
-    let control = keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight);
-    let alt = keys.pressed(KeyCode::AltLeft) || keys.pressed(KeyCode::AltRight);
+    let control = window.focused
+        && (keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight));
+    let alt = window.focused && (keys.pressed(KeyCode::AltLeft) || keys.pressed(KeyCode::AltRight));
     if keys.just_pressed(KeyCode::F9) {
         state.capture("manual");
     }
@@ -697,6 +768,7 @@ pub fn update(
         && mouse.just_pressed(MouseButton::Left)
         && state.session.is_none()
         && !state.standalone
+        && !state.terrain_tool
         && let (Some(cursor), Ok((camera, global))) = (window.cursor_position(), cameras.single())
         && let Ok(ray) = camera.viewport_to_world(global, scene_cursor(&state, &window, cursor))
         && let Some(hit) = cache.queries.as_ref().and_then(|physics| {
@@ -745,7 +817,9 @@ pub fn update(
     }
     let paused = state.session.as_ref().is_some_and(|s| s.paused) || state.settings_open;
     let mut input = InputFrame {
-        aim_ray: if running_game {
+        aim_ray: if running_game && state.preview.is_some() {
+            state.preview_aim_ray.clone()
+        } else if running_game {
             cameras.single().ok().and_then(|(camera, transform)| {
                 let center = state.viewport.center();
                 camera
@@ -778,7 +852,7 @@ pub fn update(
     if state.auto_capture && state.screenshot_stage == 5 && state.elapsed < 32. {
         input.direction = Vec3::X;
     }
-    if state.standalone {
+    if state.standalone && state.session.is_none() {
         if let Some(mut sim) = state.simulation.take() {
             sim.advance(dt, &input);
             state.live = Some(sim.snapshot());
@@ -978,6 +1052,18 @@ pub fn camera(
     *applied = Some(video);
     for (mut t, _, mut projection, mut fog) in &mut cameras {
         fog.color = clear.0;
+        let side = state.active_scene().terrain.size as f32;
+        fog.falloff = if side > 32. {
+            FogFalloff::Linear {
+                start: side * 0.75,
+                end: side * 2.5,
+            }
+        } else {
+            FogFalloff::Linear {
+                start: 25.,
+                end: 70.,
+            }
+        };
         let playing = state.game_view || state.standalone;
         if playing {
             if let Some(player) = state
@@ -1050,6 +1136,23 @@ pub fn gizmos(state: Res<EditorState>, cache: Res<RenderCache>, mut gizmos: Gizm
         return;
     }
     let color = Color::srgb(0.52, 0.84, 0.65);
+    for entity in &state.active_scene().entities {
+        if entity
+            .gltf_asset
+            .as_ref()
+            .is_some_and(|asset| state.model_issues.contains_key(asset))
+            && state.active_scene().enabled_in_hierarchy(entity.id)
+        {
+            let matrix = state.render_matrix(entity.id);
+            let (_, rotation, position) = matrix.to_scale_rotation_translation();
+            gizmos.cube(
+                Transform::from_translation(position)
+                    .with_rotation(rotation)
+                    .with_scale(entity.dimensions()),
+                Color::srgb(1., 0.05, 0.05),
+            );
+        }
+    }
     if state.navigation_debug {
         if let Some(nav) = &cache.nav {
             for polygon in nav.polygons() {
@@ -1144,11 +1247,13 @@ fn play_animation_when_ready(
 }
 pub fn animation_pause(
     state: Res<EditorState>,
-    roots: Query<(Entity, &AnimationToPlay)>,
+    mut roots: Query<(Entity, &mut AnimationToPlay)>,
     children: Query<&Children>,
     mut players: Query<&mut AnimationPlayer>,
+    assets: Res<AssetServer>,
+    mut graphs: ResMut<Assets<AnimationGraph>>,
 ) {
-    for (root, graph) in &roots {
+    for (root, mut graph) in &mut roots {
         let Some(animator) = state
             .active_scene()
             .entity(graph.source_id)
@@ -1156,6 +1261,18 @@ pub fn animation_pause(
         else {
             continue;
         };
+        // Switching a clip must not despawn and reload the entire skinned model.
+        let switched = graph.clip != animator.clip;
+        if switched {
+            let (next, index) = AnimationGraph::from_clip(
+                assets.load(format!("{}#Animation{}", animator.asset, animator.clip)),
+            );
+            if let Some(mut current) = graphs.get_mut(&graph.graph) {
+                *current = next;
+            }
+            graph.index = index;
+            graph.clip = animator.clip;
+        }
         let phase = state
             .live
             .as_ref()
@@ -1175,10 +1292,15 @@ pub fn animation_pause(
             })
             .unwrap_or(0.);
         for entity in std::iter::once(root).chain(children.iter_descendants(root)) {
-            if let Ok(mut player) = players.get_mut(entity)
-                && let Some(active) = player.animation_mut(graph.index)
-            {
-                active.set_speed(0.).set_seek_time(phase);
+            if let Ok(mut player) = players.get_mut(entity) {
+                if switched {
+                    player.stop_all();
+                    player.play(graph.index).set_speed(0.).repeat();
+                }
+                if let Some(active) = player.animation_mut(graph.index) {
+                    // The simulation owns both loop and one-shot time.
+                    active.set_speed(0.).set_seek_time(phase);
+                }
             }
         }
     }

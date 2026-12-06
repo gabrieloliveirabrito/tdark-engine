@@ -1,0 +1,7 @@
+---
+description: "SceneType, registro de classes e prefabs."
+globs: "crates/derive/src/**,crates/core/src/prefab.rs,crates/core/src/scene.rs,crates/core/src/plugin.rs"
+alwaysApply: false
+---
+
+Ao trabalhar em objetos, componentes e prefabs, leia e siga `SPECS/005-objetos-e-prefabs.md`.

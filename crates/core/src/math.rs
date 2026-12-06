@@ -1,4 +1,5 @@
 //! Shared math vocabulary; all lengths and query distances are metres.
+pub use glam::camera;
 pub use glam::{EulerRot, Mat3, Mat4, Quat, Vec2, Vec3, Vec4};
 pub fn normalize_safe(v: Vec3) -> Vec3 {
     if v.is_finite() {

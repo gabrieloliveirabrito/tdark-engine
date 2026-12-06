@@ -1,0 +1,7 @@
+---
+description: "Classificação de entregas e limites da validação."
+globs: "docs/STATUS.md"
+alwaysApply: false
+---
+
+Ao trabalhar em aceite e evidências, leia e siga `SPECS/011-aceite-e-evidencias.md`.

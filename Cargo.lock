@@ -1717,8 +1717,10 @@ dependencies = [
  "bevy_derive",
  "bevy_diagnostic",
  "bevy_ecs",
+ "bevy_extract",
  "bevy_image",
  "bevy_light",
+ "bevy_material",
  "bevy_math",
  "bevy_mesh",
  "bevy_pbr",
@@ -6630,18 +6632,58 @@ dependencies = [
 name = "tdark-desktop"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "bevy",
  "bevy_egui",
  "bevy_framegen",
  "egui_dock",
  "gltf",
  "libloading",
+ "memmap2",
+ "percent-encoding",
  "rfd",
  "serde",
  "serde_json",
  "sysinfo",
  "tdark-core",
+ "tdark-services",
  "windows 0.62.0",
+]
+
+[[package]]
+name = "tdark-engine"
+version = "0.1.0"
+dependencies = [
+ "tdark-core",
+ "tdark-renderer",
+ "tdark-rhi",
+ "tdark-services",
+]
+
+[[package]]
+name = "tdark-native"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tdark-engine",
+ "windows 0.62.0",
+]
+
+[[package]]
+name = "tdark-renderer"
+version = "0.1.0"
+dependencies = [
+ "tdark-core",
+ "tdark-rhi",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tdark-rhi"
+version = "0.1.0"
+dependencies = [
+ "ash",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -6649,6 +6691,7 @@ name = "tdark-services"
 version = "0.1.0"
 dependencies = [
  "futures-util",
+ "getrandom 0.3.4",
  "glam 0.33.12",
  "quinn",
  "rcgen",

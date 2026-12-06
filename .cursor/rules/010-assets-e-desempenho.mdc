@@ -1,0 +1,7 @@
+---
+description: "Importação, licenças, otimização e distribuição."
+globs: "crates/desktop/src/surface_import.rs,crates/desktop/src/thumbnails.rs,examples/*/Assets/**,examples/*/ASSET-CREDITS.md"
+alwaysApply: false
+---
+
+Ao trabalhar em assets, desempenho e distribuição, leia e siga `SPECS/010-assets-e-desempenho.md`.

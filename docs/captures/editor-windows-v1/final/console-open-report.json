@@ -1,0 +1,112 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "backend": "Vulkan",
+  "fsr_available": true,
+  "dlss_available": true,
+  "dlss_frame_generation_available": true,
+  "ray_tracing_available": true,
+  "ray_tracing_missing_features": "",
+  "upscaling_requested": "Desligada",
+  "frame_generation_requested": "Desligada",
+  "ray_tracing_active": "Reference",
+  "frames_rendered": 0,
+  "frames_generated": 0,
+  "fps_rendered": null,
+  "fps_presented": null,
+  "note": "A geração de quadros é aplicada na janela do executável do jogo.",
+  "auto_exposure_active": true,
+  "gpu_pass_ms": [
+    [
+      "render/auto_exposure",
+      0.08316813688807773
+    ],
+    [
+      "render/auxiliary_views",
+      0.001630402882553901
+    ],
+    [
+      "render/bin_unpacking",
+      0.006659334199646521
+    ],
+    [
+      "render/clustering",
+      0.14977808590368796
+    ],
+    [
+      "render/early_mesh_preprocessing",
+      0.006719973294537284
+    ],
+    [
+      "render/lightprobe_copy",
+      0.011354151669028575
+    ],
+    [
+      "render/lightprobe_downsampling_first_pass",
+      0.012916132530072557
+    ],
+    [
+      "render/lightprobe_downsampling_second_pass",
+      0.010367482848963263
+    ],
+    [
+      "render/lightprobe_irradiance_map",
+      0.5572818981114577
+    ],
+    [
+      "render/lightprobe_radiance_map",
+      0.2342954962860071
+    ],
+    [
+      "render/main_opaque_pass_2d",
+      0.010567296468729878
+    ],
+    [
+      "render/main_opaque_pass_3d",
+      0.0040321513305964715
+    ],
+    [
+      "render/main_transparent_pass_3d",
+      0.002058733795914628
+    ],
+    [
+      "render/per_view_shadow_pass",
+      0.0016518706116341235
+    ],
+    [
+      "render/setup_tlas_instances",
+      0.006328501166004089
+    ],
+    [
+      "render/tlas_build",
+      0.11928042114453404
+    ],
+    [
+      "render/tonemapping",
+      0.06311981651132853
+    ],
+    [
+      "render/uniform_allocation",
+      0.006616299130254796
+    ],
+    [
+      "render/upscaling",
+      0.023517230303737955
+    ]
+  ],
+  "ray_reconstruction_available": false,
+  "denoising_active": false,
+  "reconstruction_active": "Nenhum passe DLSS medido neste momento",
+  "mesh_entities": 243,
+  "visible_mesh_entities": 112,
+  "raytracing_mesh_entities": 243,
+  "camera_position": [
+    11.01837,
+    10.159142,
+    14.105507
+  ],
+  "pipeline_health": {
+    "ready": 77,
+    "pending": 0,
+    "errors": []
+  }
+}

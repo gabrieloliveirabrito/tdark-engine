@@ -1,0 +1,27 @@
+{
+  "width": 1440,
+  "height": 900,
+  "window": "Windowed",
+  "vsync": true,
+  "shadows": true,
+  "graphics": {
+    "backend": "Vulkan",
+    "reconstruction": "Off",
+    "reconstruction_quality": "Balanced",
+    "frame_generation": "Off",
+    "ray_tracing": "Off",
+    "ray_tracing_quality": "Ultra",
+    "path_tracing_denoise": true,
+    "shadow_quality": "Medium",
+    "sharpness": 0.15,
+    "exposure_ev100": 9.7,
+    "bloom": false
+  },
+  "volumes": {
+    "master": 1.0,
+    "footsteps": 0.7,
+    "objects": 1.0,
+    "music": 0.6,
+    "interface": 0.8
+  }
+}

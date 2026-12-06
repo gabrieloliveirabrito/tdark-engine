@@ -1,0 +1,7 @@
+---
+description: "Interface, inspector, biblioteca e docking."
+globs: "crates/desktop/src/ui.rs,crates/desktop/src/dock.rs,crates/desktop/src/view.rs,crates/desktop/src/state.rs,crates/desktop/src/thumbnails.rs,crates/desktop/src/native_panels.rs"
+alwaysApply: false
+---
+
+Ao trabalhar em editor e experiência de desenvolvimento, leia e siga `SPECS/004-editor.md`.

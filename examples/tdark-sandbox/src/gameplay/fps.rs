@@ -104,6 +104,11 @@ pub struct FpsState {
     recoil: f32,
     shots: u32,
     hits: u32,
+    player_respawn: f32,
+    player_spawn: Option<Vec3>,
+    animation_remaining: f32,
+    weapon_initialized: bool,
+    reload_duration: f32,
 }
 impl FpsState {
     pub fn tick(&mut self, scene: &mut Scene, physics: &Physics, input: &InputFrame, dt: f32) {
@@ -118,6 +123,47 @@ impl FpsState {
         let Some((owner, _)) = scene.parent_component::<Living>(weapon) else {
             return;
         };
+        if !self.weapon_initialized {
+            self.weapon_initialized = true;
+            self.animation_remaining = play_weapon_animation(scene, weapon, "Draw").unwrap_or(0.);
+        }
+        let was_animating = self.animation_remaining > 0.;
+        self.animation_remaining = (self.animation_remaining - dt).max(0.);
+        if was_animating && self.animation_remaining == 0. {
+            play_weapon_animation(scene, weapon, "Idle");
+        }
+        let initial = *self
+            .player_spawn
+            .get_or_insert_with(|| scene.world_position(owner));
+        let mut alive = scene
+            .component::<Living>(owner)
+            .is_some_and(|living| living.health > 0.);
+        if !alive {
+            if self.player_respawn == 0. {
+                self.player_respawn = 3.;
+            } else {
+                self.player_respawn = (self.player_respawn - dt).max(0.);
+                if self.player_respawn == 0. {
+                    let half_height = scene.entity(owner).unwrap().collider_dimensions().y * 0.5;
+                    let spawn = scene
+                        .entities
+                        .iter()
+                        .find(|entity| entity.spawn_point && entity.enabled)
+                        .map(|entity| {
+                            scene.world_position(entity.id) + Vec3::Y * (half_height + 0.05)
+                        })
+                        .unwrap_or(initial);
+                    if let Some(entity) =
+                        scene.entities.iter_mut().find(|entity| entity.id == owner)
+                    {
+                        entity.transform.position = spawn;
+                        entity.velocity = Vec3::ZERO;
+                        entity.living.as_mut().unwrap().health = 100.;
+                    }
+                    alive = true;
+                }
+            }
+        }
         let eye = input.aim_ray.as_ref().map_or_else(
             || scene.world_position(owner) + Vec3::Y * 0.65,
             |ray| ray.origin,
@@ -138,18 +184,27 @@ impl FpsState {
         let reload = input.actions.get("Reload").copied().unwrap_or(0);
         if reload != self.last_reload {
             self.last_reload = reload;
-            if let Some(rifle) = Rifle::read(scene.entity(weapon).unwrap())
+            if alive
+                && let Some(rifle) = Rifle::read(scene.entity(weapon).unwrap())
                 && rifle.ammo < rifle.capacity
                 && rifle.reserve > 0
                 && self.reload_remaining == 0.
             {
-                self.reload_remaining = 1.6;
+                let clip = if rifle.ammo == 0 {
+                    "Reload_Empty"
+                } else {
+                    "Reload"
+                };
+                self.reload_duration = play_weapon_animation(scene, weapon, clip).unwrap_or(1.6);
+                self.reload_remaining = self.reload_duration;
+                self.animation_remaining = self.reload_duration;
             }
         }
         let fire = input.actions.get("Fire").copied().unwrap_or(0);
         if fire != self.last_fire {
             self.last_fire = fire;
-            if self.cooldown == 0.
+            if alive
+                && self.cooldown == 0.
                 && self.reload_remaining == 0.
                 && direction.length_squared() > 0.5
             {
@@ -174,7 +229,21 @@ impl FpsState {
                     );
                     let distance = hit.as_ref().map(|h| h.distance).unwrap_or(70.);
                     if let Some(hit) = hit {
-                        let victim = if scene.component::<Living>(hit.entity).is_some() {
+                        let structural = scene
+                            .component::<tdark_core::destruction::Destructible>(hit.entity)
+                            .is_some()
+                            || scene
+                                .parent_component::<tdark_core::destruction::Destructible>(
+                                    hit.entity,
+                                )
+                                .is_some();
+                        let prop_damaged = scene.damage(
+                            hit.entity,
+                            tdark_core::destruction::DamageSource::Bullet(damage),
+                        );
+                        let victim = if structural {
+                            None
+                        } else if scene.component::<Living>(hit.entity).is_some() {
                             Some(hit.entity)
                         } else {
                             scene
@@ -190,13 +259,15 @@ impl FpsState {
                                 })
                             })
                             .unwrap_or(false);
-                        if damaged {
+                        if damaged || prop_damaged {
                             self.hits += 1;
                         }
                     }
                     self.shots += 1;
                     self.cooldown = 0.2;
                     self.recoil = 1.;
+                    self.animation_remaining =
+                        play_weapon_animation(scene, weapon, "Fire").unwrap_or(0.);
                     self.tracer_remaining = 0.07;
                     update_tracer(scene, eye, shot_direction, distance);
                 }
@@ -209,10 +280,22 @@ impl FpsState {
             if entity.name == "FPS / aim rig" {
                 let yaw = (-direction.x).atan2(-direction.z);
                 let pitch = direction.y.clamp(-1., 1.).asin() + self.recoil * 0.025;
-                entity.transform.rotation = Vec3::new(pitch.to_degrees(), yaw.to_degrees(), 0.);
+                entity.transform.rotation = if entity.camera_anchor.is_some() {
+                    Vec3::new((self.recoil * 0.025).to_degrees(), 0., 0.)
+                } else {
+                    Vec3::new(pitch.to_degrees(), yaw.to_degrees(), 0.)
+                };
             }
             if entity.id == weapon {
-                entity.transform.position.z = -0.42 + self.recoil * 0.055;
+                // Procedural movement remains available for the original static rifle.
+                if entity.animator.is_none() {
+                    entity.transform.position.z = -0.42 + self.recoil * 0.055;
+                    let reload = (self.reload_remaining / self.reload_duration.max(0.01)
+                        * std::f32::consts::PI)
+                        .sin();
+                    entity.transform.rotation.x = -reload * 35.;
+                    entity.transform.position.y = -0.22 - reload * 0.12;
+                }
             }
             if let Some(mut target) = Target::read(entity) {
                 if target.living.health <= 0. && target.respawn_remaining == 0. {
@@ -230,22 +313,54 @@ impl FpsState {
         }
 
         let rifle = Rifle::read(scene.entity(weapon).unwrap()).unwrap();
-        let status = if self.reload_remaining > 0. {
-            "RECARREGANDO"
+        let health = scene
+            .component::<Living>(owner)
+            .map_or(0., |living| living.health);
+        let status = if !alive {
+            format!("RETORNO AO SPAWN EM {:.1}s", self.player_respawn)
+        } else if self.reload_remaining > 0. {
+            "RECARREGANDO".into()
         } else {
-            "PRONTO"
+            "PRONTO".into()
         };
         for entity in &mut scene.entities {
             if entity.name == "FPS / HUD"
                 && let Some(text) = &mut entity.ui_text
             {
                 text.text = format!(
-                    "TDARK / CAMPO DE TREINO\n{} / {}   reserva {}\nAcertos {} / {}  |  {}\nLMB disparar · R recarregar · Esc liberar mouse",
-                    rifle.ammo, rifle.capacity, rifle.reserve, self.hits, self.shots, status
+                    "TDARK / CAMPO TÁTICO\nVida {:.0}   |   {} / {}   reserva {}\nAcertos {} / {}  |  {}\nLMB disparar · R recarregar · Esc liberar mouse",
+                    health,
+                    rifle.ammo,
+                    rifle.capacity,
+                    rifle.reserve,
+                    self.hits,
+                    self.shots,
+                    status
                 );
             }
         }
     }
+}
+fn play_weapon_animation(scene: &mut Scene, weapon: u64, name: &str) -> Option<f32> {
+    let entity = scene
+        .entities
+        .iter_mut()
+        .find(|entity| entity.id == weapon)?;
+    let clip = entity
+        .class
+        .as_ref()?
+        .properties
+        .get("animations")?
+        .get(name)?;
+    let index = clip.get("clip")?.as_u64()? as usize;
+    let duration = clip.get("duration")?.as_f64()? as f32;
+    let animator = entity.animator.as_mut()?;
+    animator.clip = index;
+    animator.duration_seconds = duration;
+    animator.once = true;
+    animator.speed = 1.;
+    animator.restart = animator.restart.wrapping_add(1);
+    Some(duration)
 }
 fn update_tracer(scene: &mut Scene, eye: Vec3, direction: Vec3, distance: f32) {
     if let Some(entity) = scene.entities.iter_mut().find(|e| e.name == "FPS / tracer") {

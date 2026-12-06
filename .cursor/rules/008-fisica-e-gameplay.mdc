@@ -1,0 +1,7 @@
+---
+description: "Rapier, interação, personagens e destruição."
+globs: "crates/core/src/physics.rs,crates/core/src/simulation.rs,examples/*/src/gameplay/**"
+alwaysApply: false
+---
+
+Ao trabalhar em física, gameplay e interatividade, leia e siga `SPECS/008-fisica-e-gameplay.md`.

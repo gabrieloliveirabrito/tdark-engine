@@ -29,7 +29,38 @@ pub fn show(state: &mut EditorState, root: &mut egui::Ui) {
                 .style(Style::from_egui(ui.style()))
                 .show_inside(ui, &mut Viewer(state));
         });
+    // Floating dock surfaces are still inside the primary OS window. Convert
+    // them to Bevy windows, each with its own Egui context.
+    let floating = dock
+        .iter_surfaces_indexed()
+        .filter(|(_, surface)| matches!(surface, egui_dock::Surface::Window(..)))
+        .map(|(index, _)| index)
+        .collect::<Vec<_>>();
+    for index in floating.into_iter().rev() {
+        if let Some(surface) = dock.remove_surface(index) {
+            state
+                .detached_panels
+                .extend(surface.iter_all_tabs().map(|(_, tab)| tab.clone()));
+        }
+    }
+    for tab in &state.detached_panels {
+        if let Some(path) = dock.find_tab(tab) {
+            dock.remove_tab(path);
+        }
+    }
     state.dock = Some(dock);
+}
+
+pub(crate) fn select_view(state: &mut EditorState, tab: &str) {
+    let dock = state.dock.get_or_insert_with(layout);
+    if let Some(path) = dock.find_tab(&tab.to_owned()) {
+        let _ = dock.set_active_tab(path);
+    }
+    state.game_view = tab == "Game";
+}
+
+pub(crate) fn panel_ui(state: &mut EditorState, ui: &mut egui::Ui, tab: &str) {
+    Viewer(state).ui(ui, &mut tab.to_owned());
 }
 struct Viewer<'a>(&'a mut EditorState);
 fn hierarchy_row(ui: &mut egui::Ui, id: u64, selected: bool, label: String) -> egui::Response {
@@ -177,6 +208,16 @@ impl TabViewer for Viewer<'_> {
     fn title(&mut self, tab: &mut String) -> egui::WidgetText {
         tab.as_str().into()
     }
+    fn context_menu(&mut self, ui: &mut egui::Ui, tab: &mut String, _: egui_dock::NodePath) {
+        if self.allowed_in_windows(tab) {
+            if ui.button("Abrir em janela separada").clicked() {
+                self.0.detached_panels.push(tab.clone());
+                ui.close();
+            }
+        } else {
+            ui.weak("Scene e Game permanecem na área de renderização principal.");
+        }
+    }
     fn is_closeable(&self, _: &String) -> bool {
         false
     }
@@ -210,11 +251,32 @@ impl TabViewer for Viewer<'_> {
                     ));
                 }
                 let p = ui.painter();
-                if let Some(texture) = state.viewport_texture {
+                let texture = if state.game_view && state.preview.is_some() {
+                    state.game_texture
+                } else {
+                    state.viewport_texture
+                };
+                if let Some(texture) = texture {
                     p.image(
                         texture,
                         rect,
                         egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1., 1.)),
+                        Color32::WHITE,
+                    );
+                }
+                if state.game_view
+                    && let Some(preview) = &state.preview
+                {
+                    p.text(
+                        rect.left_top() + egui::vec2(15., 38.),
+                        egui::Align2::LEFT_TOP,
+                        preview.error.clone().unwrap_or_else(|| {
+                            format!(
+                                "Game {:?} · {} quadros recebidos · editor {}",
+                                preview.backend, preview.delivered, state.editor_backend
+                            )
+                        }),
+                        egui::FontId::proportional(12.),
                         Color32::WHITE,
                     );
                 }
@@ -390,11 +452,13 @@ mod tests {
                 events,
                 ..Default::default()
             };
-            let _ = context.run_ui(input, |ui| {
+            let mut output = context.run_ui(input, |ui| {
                 let response = hierarchy_row(ui, 42, false, "Object 42".into());
                 center = response.rect.center();
                 clicked |= response.clicked();
             });
+            // Input-only harness: no painter consumes these texture updates.
+            output.textures_delta.clear();
             center
         };
         let point = frame(vec![]);

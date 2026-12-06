@@ -9,8 +9,8 @@ use bevy_platform::collections::HashMap;
 use bevy_render::{
     diagnostic::{DiagnosticsRecorder, RecordDiagnostics},
     mesh::{
-        allocator::{MeshAllocator, MeshBufferSlice},
         RenderMesh,
+        allocator::{MeshAllocator, MeshBufferSlice},
     },
     render_asset::ExtractedAssets,
     render_resource::*,
@@ -81,6 +81,7 @@ impl BlasManager {
 }
 
 pub fn prepare_raytracing_blas(
+    wind: Res<super::wind::UpdatedWindMeshes>,
     mut blas_manager: ResMut<BlasManager>,
     extracted_meshes: Res<ExtractedAssets<RenderMesh>>,
     mesh_allocator: Res<MeshAllocator>,
@@ -99,28 +100,35 @@ pub fn prepare_raytracing_blas(
         blas_manager.remove(*asset_id);
     }
 
-    if extracted_meshes.extracted.is_empty() {
+    if extracted_meshes.extracted.is_empty() && wind.0.is_empty() {
         return;
     }
 
     // Create new BLAS for added or changed meshes
-    let blas_resources = extracted_meshes
+    let ids = extracted_meshes
         .extracted
         .iter()
         .filter(|(_, mesh)| is_mesh_raytracing_compatible(mesh))
-        .map(|(asset_id, _)| {
-            let vertex_slice = mesh_allocator.mesh_vertex_slice(asset_id).unwrap();
-            let index_slice = mesh_allocator.mesh_index_slice(asset_id).unwrap();
+        .map(|(asset_id, _)| *asset_id)
+        .chain(wind.0.iter().copied())
+        .collect::<bevy_platform::collections::HashSet<_>>();
+    let blas_resources = ids
+        .iter()
+        .filter_map(|asset_id| {
+            let vertex_slice = mesh_allocator.mesh_vertex_slice(asset_id)?;
+            let index_slice = mesh_allocator.mesh_index_slice(asset_id)?;
 
             let (blas, blas_size) =
                 allocate_blas(&vertex_slice, &index_slice, asset_id, &render_device);
 
             blas_manager.insert(*asset_id, blas);
-            blas_manager
-                .compaction_queue
-                .push_back((*asset_id, blas_size.vertex_count, false));
+            if !wind.0.contains(asset_id) {
+                blas_manager
+                    .compaction_queue
+                    .push_back((*asset_id, blas_size.vertex_count, false));
+            }
 
-            (*asset_id, vertex_slice, index_slice, blas_size)
+            Some((*asset_id, vertex_slice, index_slice, blas_size))
         })
         .collect::<Vec<_>>();
 
@@ -226,7 +234,7 @@ fn allocate_blas(
         vertex_count: vertex_slice.range.len() as u32,
         index_format: Some(IndexFormat::Uint32),
         index_count: Some(index_slice.range.len() as u32),
-        flags: AccelerationStructureGeometryFlags::OPAQUE,
+        flags: AccelerationStructureGeometryFlags::empty(),
     };
 
     // TODO: If we ever introduce BLAS refits, we need to be aware of the TLAS double-buffer

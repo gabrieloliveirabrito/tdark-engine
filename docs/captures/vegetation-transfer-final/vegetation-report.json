@@ -1,0 +1,474 @@
+[
+  {
+    "stage": "embedded-dx12",
+    "editor_frame_mean_ms": 17.240394592285156,
+    "editor_frame_p99_ms": 30.103801727294922,
+    "editor_loop_fps": 58.00331115722656,
+    "game_received_frames_per_second": 4.587363282114026,
+    "game_presented_fps": null,
+    "renderer": {
+      "vegetation": {
+        "instances": 48819,
+        "sectors": 254,
+        "rejected": 2,
+        "rebuilt": 0,
+        "pending": false
+      },
+      "terrain_materials": {
+        "ready": 256,
+        "total": 256,
+        "pending": 0,
+        "loading": false,
+        "errors": []
+      },
+      "frame_interval_ms": 186.99618530273438,
+      "recent_max_frame_interval_ms": 495.71270751953125,
+      "cpu_stage_ms": [
+        [
+          "code_watch",
+          0.00039999999999999996
+        ],
+        [
+          "graphics",
+          0.2746
+        ],
+        [
+          "interface",
+          0.0418
+        ],
+        [
+          "sync_scene",
+          2.8701
+        ],
+        [
+          "terrain_materials",
+          1.1787
+        ],
+        [
+          "update",
+          0.0018
+        ],
+        [
+          "vegetation_sectors",
+          0.5341
+        ]
+      ],
+      "surface_acquire_ms": 0.024300000000000002,
+      "surface_timeouts": 0,
+      "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+      "backend": "Dx12",
+      "fsr_available": true,
+      "dlss_available": true,
+      "dlss_frame_generation_available": true,
+      "ray_tracing_available": true,
+      "ray_tracing_missing_features": "",
+      "upscaling_requested": "Desligada",
+      "frame_generation_requested": "Desligada",
+      "ray_tracing_active": "Desligado",
+      "frames_rendered": 0,
+      "frames_generated": 0,
+      "fps_rendered": null,
+      "fps_presented": null,
+      "note": "",
+      "auto_exposure_active": false,
+      "gpu_pass_ms": [
+        [
+          "render/auxiliary_views",
+          0.0
+        ],
+        [
+          "render/bin_unpacking",
+          8.690688
+        ],
+        [
+          "render/bloom",
+          0.19968
+        ],
+        [
+          "render/clustering",
+          0.114688
+        ],
+        [
+          "render/copy_deferred_lighting_id",
+          0.026624
+        ],
+        [
+          "render/deferred_lighting",
+          0.256
+        ],
+        [
+          "render/early deferred prepass",
+          2.064384
+        ],
+        [
+          "render/early prepass",
+          0.013312
+        ],
+        [
+          "render/early_mesh_preprocessing",
+          0.664576
+        ],
+        [
+          "render/lightprobe_copy",
+          0.00512
+        ],
+        [
+          "render/lightprobe_downsampling_first_pass",
+          0.007168
+        ],
+        [
+          "render/lightprobe_downsampling_second_pass",
+          0.003072
+        ],
+        [
+          "render/lightprobe_irradiance_map",
+          0.361472
+        ],
+        [
+          "render/lightprobe_radiance_map",
+          0.190464
+        ],
+        [
+          "render/main_opaque_pass_2d",
+          0.0
+        ],
+        [
+          "render/main_opaque_pass_3d",
+          0.0
+        ],
+        [
+          "render/per_view_shadow_pass",
+          4.76672
+        ],
+        [
+          "render/sparse buffer updates",
+          0.006912
+        ],
+        [
+          "render/ssr",
+          0.643072
+        ],
+        [
+          "render/taa",
+          0.154624
+        ],
+        [
+          "render/tonemapping",
+          0.043008
+        ],
+        [
+          "render/uniform_allocation",
+          4.241408
+        ],
+        [
+          "render/upscaling",
+          0.004096
+        ]
+      ],
+      "ray_reconstruction_available": false,
+      "denoising_active": false,
+      "reconstruction_active": "TAA nativo",
+      "mesh_entities": 49079,
+      "visible_mesh_entities": 43102,
+      "raytracing_mesh_entities": 0,
+      "camera_position": [
+        -0.01548030599951744,
+        1.568609595298767,
+        24.000011444091797
+      ],
+      "pipeline_health": {
+        "ready": 103,
+        "pending": 0,
+        "errors": []
+      }
+    },
+    "cpu_stage_ms": [
+      [
+        "code_watch",
+        0.0005
+      ],
+      [
+        "embedded_game_transfer",
+        0.0018
+      ],
+      [
+        "graphics",
+        0.2823
+      ],
+      [
+        "interface",
+        0.5969
+      ],
+      [
+        "sync_scene",
+        2.7931000000000004
+      ],
+      [
+        "terrain_materials",
+        1.1939
+      ],
+      [
+        "update",
+        6.708600000000001
+      ],
+      [
+        "vegetation_sectors",
+        0.44079999999999997
+      ]
+    ],
+    "wind": {
+      "enabled": false,
+      "velocity": [
+        2.0,
+        0.0,
+        0.5
+      ],
+      "gust_strength": 1.0,
+      "gust_frequency": 0.125,
+      "turbulence": 0.20000000298023224,
+      "seed": 17
+    },
+    "wind_seconds": 23.416481018066406,
+    "simulation_tick": 1405,
+    "capture": "docs/captures/vegetation-transfer-final\\01-embedded-dx12.png",
+    "profile": "development: opt-level=1, dependency opt-level=2; optimized GPU shaders unless --graphics-debug"
+  },
+  {
+    "stage": "embedded-vulkan",
+    "editor_frame_mean_ms": 35.19744110107422,
+    "editor_frame_p99_ms": 52.65010070800781,
+    "editor_loop_fps": 28.411155700683594,
+    "game_received_frames_per_second": null,
+    "game_presented_fps": null,
+    "renderer": {
+      "vegetation": {
+        "instances": 48819,
+        "sectors": 254,
+        "rejected": 2,
+        "rebuilt": 0,
+        "pending": false
+      },
+      "terrain_materials": {
+        "ready": 256,
+        "total": 256,
+        "pending": 0,
+        "loading": false,
+        "errors": []
+      },
+      "frame_interval_ms": 23.151100158691406,
+      "recent_max_frame_interval_ms": 647.180908203125,
+      "cpu_stage_ms": [
+        [
+          "code_watch",
+          0.0007
+        ],
+        [
+          "embedded_game_transfer",
+          0.0006
+        ],
+        [
+          "graphics",
+          0.32449999999999996
+        ],
+        [
+          "interface",
+          0.5592
+        ],
+        [
+          "sync_scene",
+          2.9369
+        ],
+        [
+          "terrain_materials",
+          1.2345
+        ],
+        [
+          "update",
+          17.365499999999997
+        ],
+        [
+          "vegetation_sectors",
+          0.3926
+        ]
+      ],
+      "surface_acquire_ms": 0.0413,
+      "surface_timeouts": 0,
+      "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+      "backend": "Vulkan",
+      "fsr_available": true,
+      "dlss_available": true,
+      "dlss_frame_generation_available": true,
+      "ray_tracing_available": true,
+      "ray_tracing_missing_features": "",
+      "upscaling_requested": "Desligada",
+      "frame_generation_requested": "Desligada",
+      "ray_tracing_active": "Desligado",
+      "frames_rendered": 0,
+      "frames_generated": 0,
+      "fps_rendered": null,
+      "fps_presented": null,
+      "note": "",
+      "auto_exposure_active": false,
+      "gpu_pass_ms": [
+        [
+          "render/auxiliary_views",
+          0.0009747100205787952
+        ],
+        [
+          "render/bin_unpacking",
+          0.02967377731946224
+        ],
+        [
+          "render/bloom",
+          0.19585790939225067
+        ],
+        [
+          "render/clustering",
+          0.0710328389940101
+        ],
+        [
+          "render/copy_deferred_lighting_id",
+          0.02742026254619603
+        ],
+        [
+          "render/deferred_lighting",
+          0.24079320299464665
+        ],
+        [
+          "render/early deferred prepass",
+          1.1893831489629967
+        ],
+        [
+          "render/early prepass",
+          0.013407927750796604
+        ],
+        [
+          "render/early_mesh_preprocessing",
+          0.11584069379853
+        ],
+        [
+          "render/lightprobe_copy",
+          0.01126028680184423
+        ],
+        [
+          "render/lightprobe_downsampling_first_pass",
+          0.013218221853646553
+        ],
+        [
+          "render/lightprobe_downsampling_second_pass",
+          0.010240137550431261
+        ],
+        [
+          "render/lightprobe_irradiance_map",
+          0.47207044668010606
+        ],
+        [
+          "render/lightprobe_radiance_map",
+          0.18401083865423173
+        ],
+        [
+          "render/main_opaque_pass_2d",
+          0.0020491892270509842
+        ],
+        [
+          "render/main_opaque_pass_3d",
+          0.003013045527925199
+        ],
+        [
+          "render/per_view_shadow_pass",
+          2.9878753609332316
+        ],
+        [
+          "render/sparse buffer updates",
+          0.0061692681663781555
+        ],
+        [
+          "render/ssr",
+          0.8866263567207898
+        ],
+        [
+          "render/taa",
+          0.15025761821233044
+        ],
+        [
+          "render/tonemapping",
+          0.03794648506578246
+        ],
+        [
+          "render/uniform_allocation",
+          0.03688399061696733
+        ],
+        [
+          "render/upscaling",
+          0.004935544156532037
+        ]
+      ],
+      "ray_reconstruction_available": false,
+      "denoising_active": false,
+      "reconstruction_active": "TAA nativo",
+      "mesh_entities": 49079,
+      "visible_mesh_entities": 43103,
+      "raytracing_mesh_entities": 0,
+      "camera_position": [
+        -0.027238182723522186,
+        1.5672388076782227,
+        24.000011444091797
+      ],
+      "pipeline_health": {
+        "ready": 107,
+        "pending": 0,
+        "errors": []
+      }
+    },
+    "cpu_stage_ms": [
+      [
+        "code_watch",
+        0.0007
+      ],
+      [
+        "embedded_game_transfer",
+        0.0006
+      ],
+      [
+        "graphics",
+        0.3142
+      ],
+      [
+        "interface",
+        0.5592
+      ],
+      [
+        "sync_scene",
+        2.9369
+      ],
+      [
+        "terrain_materials",
+        1.2345
+      ],
+      [
+        "update",
+        17.365499999999997
+      ],
+      [
+        "vegetation_sectors",
+        0.3926
+      ]
+    ],
+    "wind": {
+      "enabled": false,
+      "velocity": [
+        2.0,
+        0.0,
+        0.5
+      ],
+      "gust_strength": 1.0,
+      "gust_frequency": 0.125,
+      "turbulence": 0.20000000298023224,
+      "seed": 17
+    },
+    "wind_seconds": 38.49958419799805,
+    "simulation_tick": 2310,
+    "capture": "docs/captures/vegetation-transfer-final\\02-embedded-vulkan.png",
+    "profile": "development: opt-level=1, dependency opt-level=2; optimized GPU shaders unless --graphics-debug"
+  }
+]

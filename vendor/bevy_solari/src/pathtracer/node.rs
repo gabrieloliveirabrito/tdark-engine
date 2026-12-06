@@ -56,6 +56,11 @@ pub fn init_pathtracer_pipelines(
             bind_group_layout.clone(),
         ],
         shader: load_embedded_asset!(asset_server.as_ref(), "pathtracer.wesl"),
+        shader_defs: if scene_bindings.packed_geometry {
+            vec!["SOLARI_PACKED_GEOMETRY".into()]
+        } else {
+            vec![]
+        },
         ..default()
     });
 

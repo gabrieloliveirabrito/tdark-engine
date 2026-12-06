@@ -29,6 +29,7 @@ pub fn install(app: &mut App) {
             PostUpdate,
             update
                 .after(TransformSystems::Propagate)
+                .after(VisibilitySystems::VisibilityPropagate)
                 .before(VisibilitySystems::CheckVisibility),
         );
 }
@@ -67,10 +68,11 @@ fn update(
             &GlobalTransform,
             Option<&SkinnedMesh>,
             Option<&MeshMorphWeights>,
+            Option<&InheritedVisibility>,
         ),
         (Without<SelectionMesh>, Without<SelectionCamera>),
     >,
-    mut copies: Local<HashMap<Entity, (Entity, AssetId<Mesh>, GlobalTransform)>>,
+    mut copies: Local<HashMap<Entity, (Entity, AssetId<Mesh>, GlobalTransform, bool)>>,
 ) {
     let enabled = !state.standalone && !state.launcher && !state.game_view;
     if let (
@@ -84,7 +86,7 @@ fn update(
         global.set_if_neq(*transform);
     }
     let scene = state.active_scene();
-    let mut selected = HashSet::new();
+    let mut selected = HashMap::new();
     if enabled && let Some(id) = state.selected {
         let mut ids = HashSet::from([id]);
         loop {
@@ -103,23 +105,51 @@ fn update(
                 continue;
             }
             if let Some((root, _)) = cache.objects.get(&id) {
-                selected.insert(*root);
-                selected.extend(children.iter_descendants(*root));
+                selected.insert(*root, false);
+                selected.extend(
+                    children
+                        .iter_descendants(*root)
+                        .map(|entity| (entity, false)),
+                );
             }
         }
     }
-    copies.retain(|source, (copy, _, _)| {
-        if selected.contains(source) && meshes.contains(*source) {
+    if enabled {
+        for object in &scene.entities {
+            if object
+                .gltf_asset
+                .as_ref()
+                .is_some_and(|asset| state.model_issues.contains_key(asset))
+                && scene.enabled_in_hierarchy(object.id)
+                && let Some((root, _)) = cache.objects.get(&object.id)
+            {
+                selected.insert(*root, true);
+                selected.extend(
+                    children
+                        .iter_descendants(*root)
+                        .map(|entity| (entity, true)),
+                );
+            }
+        }
+    }
+    copies.retain(|source, (copy, _, _, _)| {
+        let visible = meshes.get(*source).is_ok_and(|(_, _, _, _, inherited)| {
+            inherited.is_none_or(|visibility| visibility.get())
+        });
+        if selected.contains_key(source) && visible {
             true
         } else {
             commands.entity(*copy).despawn();
             false
         }
     });
-    for source in selected {
-        let Ok((mesh, global, skin, morph)) = meshes.get(source) else {
+    for (source, defective) in selected {
+        let Ok((mesh, global, skin, morph, inherited)) = meshes.get(source) else {
             continue;
         };
+        if inherited.is_some_and(|visibility| !visibility.get()) {
+            continue;
+        }
         let record = copies.entry(source).or_insert_with(|| {
             let copy = commands
                 .spawn((
@@ -127,7 +157,7 @@ fn update(
                     Mesh3d(mesh.0.clone()),
                     Wireframe,
                     WireframeColor {
-                        color: Color::srgb(0.35, 0.95, 0.65),
+                        color: highlight_color(defective),
                     },
                     WireframeXray(true),
                     Visibility::Visible,
@@ -139,9 +169,15 @@ fn update(
             if let Some(skin) = skin {
                 commands.entity(copy).insert(skin.clone());
             }
-            (copy, mesh.0.id(), *global)
+            (copy, mesh.0.id(), *global, defective)
         });
         let mut entity = commands.entity(record.0);
+        if record.3 != defective {
+            entity.insert(WireframeColor {
+                color: highlight_color(defective),
+            });
+            record.3 = defective;
+        }
         if record.1 != mesh.0.id() {
             entity.insert(mesh.clone());
             record.1 = mesh.0.id();
@@ -153,5 +189,13 @@ fn update(
         if let Some(morph) = morph {
             entity.insert(morph.clone());
         }
+    }
+}
+
+fn highlight_color(defective: bool) -> Color {
+    if defective {
+        Color::srgb(1., 0.05, 0.05)
+    } else {
+        Color::srgb(0.35, 0.95, 0.65)
     }
 }

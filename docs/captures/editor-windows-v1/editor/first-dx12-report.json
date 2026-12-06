@@ -1,0 +1,72 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "backend": "Dx12",
+  "fsr_available": true,
+  "dlss_available": true,
+  "dlss_frame_generation_available": true,
+  "ray_tracing_available": false,
+  "ray_tracing_missing_features": "Features { features_wgpu: FeaturesWGPU(BUFFER_BINDING_ARRAY), features_webgpu: FeaturesWebGPU(0x0) }",
+  "upscaling_requested": "Dlss · Balanced",
+  "frame_generation_requested": "Dlss 2×",
+  "ray_tracing_active": "Desligado",
+  "frames_rendered": 133,
+  "frames_generated": 119,
+  "fps_rendered": 2.7859716298936985,
+  "fps_presented": 5.571943259787397,
+  "note": "Ray Tracing solicitado indisponível em Dx12. Use Vulkan nesta integração; reinicie ao trocar a API.",
+  "auto_exposure_active": true,
+  "gpu_pass_ms": [
+    [
+      "render/bin_unpacking",
+      0.016384
+    ],
+    [
+      "render/early_mesh_preprocessing",
+      0.001024
+    ],
+    [
+      "render/lightprobe_copy",
+      0.00512
+    ],
+    [
+      "render/lightprobe_downsampling_first_pass",
+      0.007168
+    ],
+    [
+      "render/lightprobe_downsampling_second_pass",
+      0.002048
+    ],
+    [
+      "render/lightprobe_irradiance_map",
+      0.384
+    ],
+    [
+      "render/lightprobe_radiance_map",
+      0.577536
+    ],
+    [
+      "render/sparse buffer updates",
+      0.004096
+    ],
+    [
+      "render/uniform_allocation",
+      0.018432
+    ]
+  ],
+  "ray_reconstruction_available": false,
+  "denoising_active": false,
+  "reconstruction_active": "Nenhum passe DLSS medido neste momento",
+  "mesh_entities": 243,
+  "visible_mesh_entities": 243,
+  "raytracing_mesh_entities": 0,
+  "camera_position": [
+    0.0000070630663,
+    1.5731,
+    14.000007
+  ],
+  "pipeline_health": {
+    "ready": 81,
+    "pending": 0,
+    "errors": []
+  }
+}

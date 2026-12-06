@@ -38,10 +38,11 @@ impl Plugin for PathtracingPlugin {
 
         let render_device = render_app.world().resource::<RenderDevice>();
         let features = render_device.features();
-        if !features.contains(SolariPlugins::required_wgpu_features()) {
+        let required = SolariPlugins::required_wgpu_features_for(features);
+        if !features.contains(required) {
             warn!(
                 "PathtracingPlugin not loaded. GPU lacks support for required features: {:?}.",
-                SolariPlugins::required_wgpu_features().difference(features)
+                required.difference(features)
             );
             return;
         }

@@ -1,0 +1,26 @@
+{
+  "source": "https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403",
+  "author": "LOLIPOP",
+  "license_url": "http://creativecommons.org/licenses/by/4.0/",
+  "license": "CC-BY-4.0",
+  "modifications": "Recenter pivots; preserve geometry; reconstruct PBR and alpha masks; AO in COLOR_0 and wind in TEXCOORD_1.",
+  "source_sha256": "d4c9919e4511a276079c2327485c88543a472577758eb415c5be0d174cbc3f2c",
+  "files": {
+    "catalog.json": "af993c7bc13d6f79424fecc8ab1621c334eecb893a059b0717adaaec9fbe2a8d",
+    "Grass.bin": "5f7926429b9d75ff75056e3afb001a205b33e7e8ddf7ccce2a30a4717be87c16",
+    "Grass.gltf": "36055d02e4a3b4e8b6139025cbe1dfa6b0efeb7493c0416d73184c6cc434d725",
+    "LICENSE.txt": "172a708dbffdead4a61eb0f2f0eca38094d8326fa2cf8f0fd0d06e778ae9a6df",
+    "textures/Grass_cards_AO.png": "357c432e59f46dd889d2b93e3a8c448de8d7bdb4926c88bdab2945423b44d214",
+    "textures/Grass_cards_MRAO.png": "5e005e09b5995fc4169457901a56c35b6574c84123494ea7bae9557e45e1500f",
+    "textures/Grass_cards_Normal.png": "0f4161951e555df29d58b81b4a1acd63c65907bb9d5c5d6d6962710b4b8a249c",
+    "textures/Grass_cards_RGBA.png": "c1ed10fc1827d34f9659f54cfca4eb3da7e6fba26bf5b215f0888f79d9d7e016",
+    "textures/Grass_cards_Roughness.png": "1e81d31bec3cf7427ad23c6c0e3a8cdee20c5ef4373fffe6d5f1624a03df1a7c",
+    "textures/Grass_cards_SubsurfaceAmount.png": "e61ac752c4cdea5f4291d5ac4b309ed7911871d391d563a19c53e4b72fbd9ce7",
+    "textures/Grass_tall_cards_SubsurfaceAmount.png": "31558b240fb50088cd5039b183211cef04f915df4a3279614e30f38b13f8e7ef",
+    "textures/Grass_tall_card_AO.png": "85968c96a194aa83636e7c8cbc463044c9d87161d3759192a2a39ecaddcbe6df",
+    "textures/Grass_tall_card_MRAO.png": "f4d51deb713a7a3f3cf747953c3467a46d6f586a3f9de585d249ce663a579201",
+    "textures/Grass_tall_card_Normal.png": "bc0be1445738223e8f81043032af595c7b87c32837666bb0ca50429ee2c0584b",
+    "textures/Grass_tall_card_RGBA.png": "bf7275a1a84a6adbfea2a8f9f3211f5fc3bab1450d173975bc30889ee7d9b2a9",
+    "textures/Grass_tall_card_Roughness.png": "e458f9d57a60251e93ac84b7b3b534efcaa6ad235910c1b9ca5b8de955e3963d"
+  }
+}

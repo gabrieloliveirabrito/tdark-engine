@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "TDark / Campo de treino FPS",
+  "name": "TDark / Campo tático FPS",
   "environment": {
     "minutes": 720.0,
     "automatic": true,
@@ -8,8 +8,8 @@
     "paused": false
   },
   "terrain": {
-    "size": 32,
-    "revision": 0
+    "size": 96,
+    "revision": 1
   },
   "entities": [
     {
@@ -18,9 +18,9 @@
       "enabled": true,
       "transform": {
         "position": [
-          0.0,
-          1.0,
-          4.0
+          0,
+          1,
+          14
         ],
         "rotation": [
           0.0,
@@ -125,9 +125,9 @@
           0.0
         ],
         "scale": [
-          31.0,
+          95,
           0.05,
-          31.0
+          95
         ]
       },
       "mesh": {
@@ -139,7 +139,7 @@
           0.19
         ],
         "metallic": 0.08,
-        "roughness": 0.65,
+        "roughness": 0.8,
         "emissive": [
           0.0,
           0.0,
@@ -328,6 +328,7 @@
     {
       "id": 5002,
       "name": "FPS / aim rig",
+      "camera_anchor": { "camera": 5000 },
       "enabled": true,
       "parent": 5001,
       "transform": {
@@ -360,23 +361,49 @@
     },
     {
       "id": 5003,
-      "name": "M4A1 / semiautomatic / CC0",
+      "name": "M4 / FPS arms and animations / BarcodeGames",
       "class": {
         "rust_type": "tdark_sandbox::gameplay::fps::Rifle",
         "properties": {
           "ammo": 30,
           "capacity": 30,
           "damage": 35,
-          "reserve": 150
+          "reserve": 150,
+          "animations": {
+            "Draw": {
+              "clip": 0,
+              "duration": 1.0333333333333334
+            },
+            "Fire": {
+              "clip": 1,
+              "duration": 0.8
+            },
+            "Holster": {
+              "clip": 2,
+              "duration": 0.5666666666666667
+            },
+            "Idle": {
+              "clip": 3,
+              "duration": 0.03333333333333333
+            },
+            "Reload_Empty": {
+              "clip": 4,
+              "duration": 3.8
+            },
+            "Reload": {
+              "clip": 5,
+              "duration": 3.6333333333333333
+            }
+          }
         }
       },
       "enabled": true,
       "parent": 5002,
       "transform": {
         "position": [
-          0.22,
-          -0.22,
-          -0.42
+          0,
+          0,
+          0
         ],
         "rotation": [
           0,
@@ -384,9 +411,9 @@
           0
         ],
         "scale": [
-          1.0,
-          1.0,
-          1.0
+          1,
+          1,
+          1
         ]
       },
       "body": "Fixed",
@@ -399,7 +426,16 @@
       "audio_listener": false,
       "interactable": false,
       "navigation_obstacle": false,
-      "gltf_asset": "Models/Weapons/M4A1/M4A1.glb"
+      "gltf_asset": "Models/Weapons/M4Fps/M4Fps.glb",
+      "animator": {
+        "asset": "Models/Weapons/M4Fps/M4Fps.glb",
+        "clip": 3,
+        "duration_seconds": 0.03333333333333333,
+        "speed": 1,
+        "foot_markers": [],
+        "once": true,
+        "restart": 0
+      }
     },
     {
       "id": 5004,
@@ -1636,22 +1672,22 @@
       "enabled": true,
       "transform": {
         "position": [
-          -4,
-          0.02,
-          -5
+          18,
+          0.97,
+          -18
         ],
         "rotation": [
           0,
-          25,
+          0,
           0
         ],
         "scale": [
-          1,
-          1,
-          1
+          0.55,
+          1.78,
+          0.55
         ]
       },
-      "body": "Fixed",
+      "body": "Character",
       "velocity": [
         0.0,
         0.0,
@@ -1663,15 +1699,82 @@
       "navigation_obstacle": false,
       "living": {
         "health": 100,
-        "speed": 0
+        "speed": 2.6
       },
       "class": {
-        "rust_type": "tdark_sandbox::gameplay::fps::Target",
+        "rust_type": "tdark_sandbox::gameplay::soldier::Soldier",
         "properties": {
-          "respawn_remaining": 0
+          "detection_range": 65,
+          "attack_range": 22,
+          "damage": 10,
+          "fire_interval": 0.65,
+          "respawn_remaining": 0,
+          "animations": {
+            "Idle": {
+              "clip": 1,
+              "duration": 3
+            },
+            "Walk": {
+              "clip": 2,
+              "duration": 1.0666666666666667
+            },
+            "Fire": {
+              "clip": 3,
+              "duration": 0.43333333333333335
+            },
+            "Reload": {
+              "clip": 4,
+              "duration": 2.2
+            }
+          }
         }
       },
-      "prefab": "Prefabs/Characters/ArmedSoldier.prefab.json"
+      "prefab": "Prefabs/Characters/ArmedSoldier.prefab.json",
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "character_controller": {
+        "step_height": 0.35,
+        "slope_degrees": 45.0,
+        "snap_distance": 0.25,
+        "jump_speed": 5.5
+      },
+      "navigation": {
+        "speed": 2.6,
+        "patrol": [],
+        "patrol_index": 0
+      },
+      "footsteps": {
+        "stride_metres": 1.6,
+        "distance": 0,
+        "last_surface": "stone",
+        "mode": "Auto",
+        "surface_sounds": {
+          "metal": [
+            "step-metal-1.wav",
+            "step-metal-2.wav"
+          ],
+          "stone": [
+            "step-stone-1.wav",
+            "step-stone-2.wav"
+          ],
+          "wood": [
+            "step-wood-1.wav",
+            "step-wood-2.wav"
+          ]
+        },
+        "fallback_sounds": [
+          "step.wav"
+        ],
+        "volume": 0.35,
+        "animation_source": {
+          "id": 5311
+        }
+      }
     },
     {
       "id": 5311,
@@ -1680,7 +1783,7 @@
       "transform": {
         "position": [
           0,
-          0,
+          -0.5,
           0
         ],
         "rotation": [
@@ -1689,9 +1792,9 @@
           0
         ],
         "scale": [
-          1,
-          1,
-          1
+          1.8181818181818181,
+          0.5617977528089888,
+          1.8181818181818181
         ]
       },
       "body": "Fixed",
@@ -1705,13 +1808,15 @@
       "interactable": false,
       "navigation_obstacle": false,
       "parent": 5310,
-      "gltf_asset": "Models/Characters/Soldier/Soldier-optimized.glb",
+      "gltf_asset": "Models/Characters/TacticalSoldier/TacticalSoldier.glb",
       "animator": {
-        "asset": "Models/Characters/Soldier/Soldier-optimized.glb",
+        "asset": "Models/Characters/TacticalSoldier/TacticalSoldier.glb",
         "clip": 1,
-        "speed": 1,
         "duration_seconds": 3,
-        "foot_markers": []
+        "speed": 1,
+        "foot_markers": [],
+        "once": false,
+        "restart": 0
       }
     },
     {
@@ -1725,9 +1830,9 @@
           0
         ],
         "rotation": [
-          0,
-          0,
-          0
+          -54.48257144302123,
+          -9.285570459646049,
+          -5.457716870925226
         ],
         "scale": [
           1,
@@ -1754,12 +1859,12 @@
     },
     {
       "id": 5313,
-      "name": "Soldier / collision",
+      "name": "Soldier / collider moved to Living",
       "enabled": true,
       "transform": {
         "position": [
           0,
-          0.89,
+          0,
           0
         ],
         "rotation": [
@@ -1768,9 +1873,9 @@
           0
         ],
         "scale": [
-          0.55,
-          1.78,
-          0.55
+          1,
+          1,
+          1
         ]
       },
       "body": "Fixed",
@@ -1783,15 +1888,1974 @@
       "audio_listener": false,
       "interactable": false,
       "navigation_obstacle": false,
-      "parent": 5310,
+      "parent": 5310
+    },
+    {
+      "id": 5314,
+      "name": "Arena / SpawnPoint",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0,
+          0.04,
+          14
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": true,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5315,
+      "name": "Arena / borda / norte",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0,
+          2,
+          -46
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          93,
+          4,
+          1
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.25,
+          0.3,
+          0.34
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
       "collider": {
         "sensor": false,
         "layer": 1,
         "friction": 0.7,
         "restitution": 0.1,
         "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
       }
+    },
+    {
+      "id": 5316,
+      "name": "Arena / borda / norte / sinalização",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0,
+          4.03,
+          -46
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          93,
+          0.12,
+          1
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.85,
+          0.54,
+          0.12
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0.3,
+          0.12,
+          0.015
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5317,
+      "name": "Arena / borda / sul",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0,
+          2,
+          46
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          93,
+          4,
+          1
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.25,
+          0.3,
+          0.34
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5318,
+      "name": "Arena / borda / sul / sinalização",
+      "enabled": true,
+      "transform": {
+        "position": [
+          0,
+          4.03,
+          46
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          93,
+          0.12,
+          1
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.85,
+          0.54,
+          0.12
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0.3,
+          0.12,
+          0.015
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5319,
+      "name": "Arena / borda / oeste",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -46,
+          2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          4,
+          93
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.25,
+          0.3,
+          0.34
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5320,
+      "name": "Arena / borda / oeste / sinalização",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -46,
+          4.03,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          0.12,
+          93
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.85,
+          0.54,
+          0.12
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0.3,
+          0.12,
+          0.015
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5321,
+      "name": "Arena / borda / leste",
+      "enabled": true,
+      "transform": {
+        "position": [
+          46,
+          2,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          4,
+          93
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.25,
+          0.3,
+          0.34
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5322,
+      "name": "Arena / borda / leste / sinalização",
+      "enabled": true,
+      "transform": {
+        "position": [
+          46,
+          4.03,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          0.12,
+          93
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.85,
+          0.54,
+          0.12
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0.3,
+          0.12,
+          0.015
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5323,
+      "name": "Arena / cobertura / 1",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -22,
+          0.9,
+          -24
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          8,
+          1.8,
+          1.2
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.31,
+          0.35,
+          0.37
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5324,
+      "name": "Arena / cobertura / 1 / acabamento",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -22,
+          1.84,
+          -24
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          8.1,
+          0.08,
+          1.3
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.68,
+          0.47,
+          0.19
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5325,
+      "name": "Arena / cobertura / 2",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -23,
+          0.9,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          10,
+          1.8,
+          1.2
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.31,
+          0.35,
+          0.37
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5326,
+      "name": "Arena / cobertura / 2 / acabamento",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -23,
+          1.84,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          10.1,
+          0.08,
+          1.3
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.68,
+          0.47,
+          0.19
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5327,
+      "name": "Arena / cobertura / 3",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -18,
+          0.9,
+          20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          7,
+          1.8,
+          1.2
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.31,
+          0.35,
+          0.37
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5328,
+      "name": "Arena / cobertura / 3 / acabamento",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -18,
+          1.84,
+          20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          7.1,
+          0.08,
+          1.3
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.68,
+          0.47,
+          0.19
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5329,
+      "name": "Arena / cobertura / 4",
+      "enabled": true,
+      "transform": {
+        "position": [
+          25,
+          0.9,
+          20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          9,
+          1.8,
+          1.2
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.31,
+          0.35,
+          0.37
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5330,
+      "name": "Arena / cobertura / 4 / acabamento",
+      "enabled": true,
+      "transform": {
+        "position": [
+          25,
+          1.84,
+          20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          9.1,
+          0.08,
+          1.3
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.68,
+          0.47,
+          0.19
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5331,
+      "name": "Arena / cobertura / 5",
+      "enabled": true,
+      "transform": {
+        "position": [
+          30,
+          0.9,
+          -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          6,
+          1.8,
+          1.2
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.31,
+          0.35,
+          0.37
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5332,
+      "name": "Arena / cobertura / 5 / acabamento",
+      "enabled": true,
+      "transform": {
+        "position": [
+          30,
+          1.84,
+          -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          6.1,
+          0.08,
+          1.3
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.68,
+          0.47,
+          0.19
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5333,
+      "name": "Arena / cobertura / 6",
+      "enabled": true,
+      "transform": {
+        "position": [
+          7,
+          0.9,
+          30
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          8,
+          1.8,
+          1.2
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.31,
+          0.35,
+          0.37
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5334,
+      "name": "Arena / cobertura / 6 / acabamento",
+      "enabled": true,
+      "transform": {
+        "position": [
+          7,
+          1.84,
+          30
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          8.1,
+          0.08,
+          1.3
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.68,
+          0.47,
+          0.19
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5335,
+      "name": "Arena / luminária / 0 / poste",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -32,
+          3,
+          -32
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.16,
+          6,
+          0.16
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.13,
+          0.15,
+          0.18
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5336,
+      "name": "Arena / luminária / 0 / painel",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -32,
+          5.9,
+          -32
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.1,
+          0.16,
+          0.6
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.7,
+          0.8,
+          0.9
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          6,
+          7,
+          8
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5337,
+      "name": "Arena / luminária / 0 / luz",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -32,
+          5.6,
+          -32
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      },
+      "lighting": {
+        "directional": false,
+        "color": [
+          0.8,
+          0.9,
+          1
+        ],
+        "intensity": 180000,
+        "range": 30,
+        "shadows": true
+      }
+    },
+    {
+      "id": 5338,
+      "name": "Arena / luminária / 1 / poste",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -32,
+          3,
+          30
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.16,
+          6,
+          0.16
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.13,
+          0.15,
+          0.18
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5339,
+      "name": "Arena / luminária / 1 / painel",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -32,
+          5.9,
+          30
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.1,
+          0.16,
+          0.6
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.7,
+          0.8,
+          0.9
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          6,
+          7,
+          8
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5340,
+      "name": "Arena / luminária / 1 / luz",
+      "enabled": true,
+      "transform": {
+        "position": [
+          -32,
+          5.6,
+          30
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      },
+      "lighting": {
+        "directional": false,
+        "color": [
+          0.8,
+          0.9,
+          1
+        ],
+        "intensity": 180000,
+        "range": 30,
+        "shadows": true
+      }
+    },
+    {
+      "id": 5341,
+      "name": "Arena / luminária / 2 / poste",
+      "enabled": true,
+      "transform": {
+        "position": [
+          32,
+          3,
+          -32
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.16,
+          6,
+          0.16
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.13,
+          0.15,
+          0.18
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5342,
+      "name": "Arena / luminária / 2 / painel",
+      "enabled": true,
+      "transform": {
+        "position": [
+          32,
+          5.9,
+          -32
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.1,
+          0.16,
+          0.6
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.7,
+          0.8,
+          0.9
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          6,
+          7,
+          8
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5343,
+      "name": "Arena / luminária / 2 / luz",
+      "enabled": true,
+      "transform": {
+        "position": [
+          32,
+          5.6,
+          -32
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      },
+      "lighting": {
+        "directional": false,
+        "color": [
+          0.8,
+          0.9,
+          1
+        ],
+        "intensity": 180000,
+        "range": 30,
+        "shadows": true
+      }
+    },
+    {
+      "id": 5344,
+      "name": "Arena / luminária / 3 / poste",
+      "enabled": true,
+      "transform": {
+        "position": [
+          32,
+          3,
+          30
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.16,
+          6,
+          0.16
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.13,
+          0.15,
+          0.18
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          0,
+          0,
+          0
+        ]
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": true,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5345,
+      "name": "Arena / luminária / 3 / painel",
+      "enabled": true,
+      "transform": {
+        "position": [
+          32,
+          5.9,
+          30
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.1,
+          0.16,
+          0.6
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          0.7,
+          0.8,
+          0.9
+        ],
+        "metallic": 0.15,
+        "roughness": 0.72,
+        "emissive": [
+          6,
+          7,
+          8
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      }
+    },
+    {
+      "id": 5346,
+      "name": "Arena / luminária / 3 / luz",
+      "enabled": true,
+      "transform": {
+        "position": [
+          32,
+          5.6,
+          30
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      },
+      "lighting": {
+        "directional": false,
+        "color": [
+          0.8,
+          0.9,
+          1
+        ],
+        "intensity": 180000,
+        "range": 30,
+        "shadows": true
+      }
+    },
+    {
+      "id": 5347,
+      "name": "Soldier / tracer",
+      "enabled": false,
+      "transform": {
+        "position": [
+          0,
+          0.5,
+          1.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.07,
+          0.04,
+          0.07
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          1,
+          0.6,
+          0.15
+        ],
+        "metallic": 0.08,
+        "roughness": 0.8,
+        "emissive": [
+          14,
+          5,
+          0.4
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      },
+      "parent": 5310
+    },
+    {
+      "id": 5348,
+      "name": "Soldier / muzzle flash",
+      "enabled": false,
+      "transform": {
+        "position": [
+          -0.3272727272727272,
+          0.16853932584269662,
+          1.727272727272727
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.07,
+          0.04,
+          0.07
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          1,
+          0.6,
+          0.15
+        ],
+        "metallic": 0.08,
+        "roughness": 0.8,
+        "emissive": [
+          14,
+          5,
+          0.4
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      },
+      "parent": 5310
     }
   ],
-  "warnings": []
+  "warnings": [],
+  "world_bounds": {
+    "min": [
+      -45.5,
+      -12,
+      -45.5
+    ],
+    "max": [
+      45.5,
+      128,
+      45.5
+    ]
+  }
 }

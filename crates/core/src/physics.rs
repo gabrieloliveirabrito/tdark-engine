@@ -45,6 +45,14 @@ pub struct Hit {
     pub normal: Vec3,
     pub distance: f32,
 }
+#[derive(Clone, Copy, Debug)]
+pub struct Impact {
+    pub first: EntityId,
+    pub second: EntityId,
+    pub energy_j: f32,
+    pub first_character: bool,
+    pub second_character: bool,
+}
 pub struct Physics {
     pipeline: PhysicsPipeline,
     islands: IslandManager,
@@ -65,11 +73,13 @@ pub struct Physics {
     terrain_handles: HashMap<TileId, ColliderHandle>,
     pub grounded: HashMap<EntityId, bool>,
     pub contacts: Vec<(EntityId, EntityId)>,
+    pub impacts: Vec<Impact>,
 }
 impl Physics {
     pub fn new(scene: &Scene) -> Self {
         let mut p = Self {
             pipeline: PhysicsPipeline::new(),
+            impacts: Vec::new(),
             islands: IslandManager::new(),
             broad: BroadPhaseBvh::new(),
             query_bvh: rapier3d::parry::partitioning::Bvh::new(),
@@ -102,6 +112,9 @@ impl Physics {
     }
     fn insert_actor(&mut self, scene: &Scene, e: &SceneEntity) {
         let p = self;
+        if scene.is_intact_fragment(e.id) {
+            return;
+        }
         if e.ragdoll.as_ref().is_some_and(|r| r.enabled) {
             return;
         }
@@ -134,7 +147,27 @@ impl Physics {
             .linvel(v(e.velocity))
             .user_data(e.id as u128);
         let bh = p.bodies.insert(body);
-        let shape = if e.body == BodyKind::Character {
+        let shape = if let Some(mesh) = &e.surface_mesh {
+            let vertices: Vec<_> = mesh
+                .vertices
+                .iter()
+                .map(|point| {
+                    let point = *point * world_scale;
+                    point![point.x, point.y, point.z]
+                })
+                .collect();
+            if mesh.convex_collision {
+                let Some(shape) = ColliderBuilder::convex_hull(&vertices) else {
+                    return;
+                };
+                shape
+            } else {
+                let Ok(shape) = ColliderBuilder::trimesh(vertices, mesh.triangles.clone()) else {
+                    return;
+                };
+                shape
+            }
+        } else if e.body == BodyKind::Character {
             let radius = d.x.max(d.z) * 0.5;
             ColliderBuilder::capsule_y((d.y * 0.5 - radius).max(0.), radius)
         } else {
@@ -333,6 +366,9 @@ impl Physics {
         }
         for id in &delta.rebuilt {
             let tile = &self.terrain.tiles[id];
+            if tile.triangles.is_empty() {
+                continue;
+            }
             let vertices = tile
                 .vertices
                 .iter()
@@ -403,6 +439,25 @@ impl Physics {
         }
     }
     pub fn step(&mut self) {
+        let previous = self
+            .contacts
+            .iter()
+            .map(|&(a, b)| (a.min(b), a.max(b)))
+            .collect::<std::collections::HashSet<_>>();
+        let velocities = self
+            .bodies
+            .iter()
+            .map(|(handle, body)| {
+                (
+                    handle,
+                    if body.is_fixed() {
+                        (Vector::zeros(), 0., false)
+                    } else {
+                        (*body.linvel(), body.mass(), body.is_kinematic())
+                    },
+                )
+            })
+            .collect::<HashMap<_, _>>();
         let params = IntegrationParameters {
             dt: FIXED_DT,
             ..Default::default()
@@ -422,6 +477,56 @@ impl Physics {
             &(),
         );
         self.refresh_queries();
+        self.impacts.clear();
+        for pair in self
+            .narrow
+            .contact_pairs()
+            .filter(|pair| pair.has_any_active_contact)
+        {
+            let (Some(a), Some(b)) = (
+                self.colliders.get(pair.collider1),
+                self.colliders.get(pair.collider2),
+            ) else {
+                continue;
+            };
+            let (first, second) = (a.user_data as u64, b.user_data as u64);
+            if first == second {
+                continue;
+            }
+            if previous.contains(&(first.min(second), first.max(second))) {
+                continue;
+            }
+            let (va, ma, ca) = a
+                .parent()
+                .and_then(|handle| velocities.get(&handle))
+                .copied()
+                .unwrap_or((Vector::zeros(), 0., false));
+            let (vb, mb, cb) = b
+                .parent()
+                .and_then(|handle| velocities.get(&handle))
+                .copied()
+                .unwrap_or((Vector::zeros(), 0., false));
+            let speed = pair
+                .manifolds
+                .iter()
+                .map(|manifold| (va - vb).dot(&manifold.data.normal).max(0.))
+                .fold(0_f32, f32::max);
+            let mass = if ma > 0. && mb > 0. {
+                ma * mb / (ma + mb)
+            } else {
+                ma.max(mb)
+            };
+            let energy_j = 0.5 * mass * speed * speed;
+            if energy_j > 0. {
+                self.impacts.push(Impact {
+                    first,
+                    second,
+                    energy_j,
+                    first_character: ca,
+                    second_character: cb,
+                });
+            }
+        }
         self.contacts = self
             .narrow
             .contact_pairs()
@@ -433,6 +538,37 @@ impl Physics {
                 ))
             })
             .collect();
+    }
+    /// Apply explicit game teleports and facing changes without recreating bodies.
+    pub fn sync_character_poses(&mut self, scene: &Scene) {
+        let mut changed = false;
+        for entity in &scene.entities {
+            if entity.body != BodyKind::Character {
+                continue;
+            }
+            let Some(&handle) = self.handles.get(&entity.id) else {
+                continue;
+            };
+            let (_, facing, position) = scene
+                .world_matrix(entity.id)
+                .to_scale_rotation_translation();
+            let body = &mut self.bodies[handle];
+            let moved = g(*body.translation()).distance_squared(position) > 0.000001;
+            if moved || quat(body.rotation()).dot(facing).abs() < 0.999999 {
+                let pose = Isometry::from_parts(Translation::from(v(position)), rotation(facing));
+                body.set_position(pose, true);
+                body.set_next_kinematic_position(pose);
+                if moved {
+                    body.set_linvel(Vector::zeros(), true);
+                    self.vertical.insert(entity.id, 0.);
+                    self.grounded.insert(entity.id, false);
+                }
+                changed = true;
+            }
+        }
+        if changed {
+            self.refresh_queries();
+        }
     }
     pub fn move_character(&mut self, id: EntityId, direction: Vec3, speed: f32, jump: bool) {
         let Some(&handle) = self.handles.get(&id) else {
@@ -484,7 +620,11 @@ impl Physics {
             if let Some(parent) = self.colliders[collision.handle].parent()
                 && self.bodies[parent].is_dynamic()
             {
-                self.bodies[parent].apply_impulse(v(direction) * 0.8, true);
+                self.bodies[parent].apply_impulse_at_point(
+                    v(direction.normalize_or_zero()) * config.push_force_newtons * FIXED_DT,
+                    collision.hit.witness1,
+                    true,
+                );
             }
         }
     }
@@ -728,6 +868,7 @@ fn actor_changed(before: &Scene, after: &Scene, id: EntityId) -> bool {
     before.enabled_in_hierarchy(id) != after.enabled_in_hierarchy(id)
         || a.body != b.body
         || a.collider != b.collider
+        || a.surface_mesh != b.surface_mesh
         || a.rigid_body != b.rigid_body
         || a.character_controller != b.character_controller
         || a.joint != b.joint

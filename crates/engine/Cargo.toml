@@ -1,0 +1,16 @@
+[package]
+name = "tdark-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+default = []
+vulkan-raster = ["tdark-renderer/vulkan-raster"]
+
+[dependencies]
+tdark-core.workspace = true
+tdark-renderer = { path = "../renderer", default-features = false }
+tdark-rhi = { path = "../rhi" }
+tdark-services = { path = "../services", default-features = false, features = ["automation"] }

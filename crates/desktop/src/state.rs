@@ -26,6 +26,13 @@ pub struct GizmoDrag {
 }
 #[derive(Resource)]
 pub struct EditorState {
+    pub(crate) preview: Option<crate::preview::PreviewProcess>,
+    pub game_texture: Option<bevy_egui::egui::TextureId>,
+    pub editor_backend: String,
+    pub render_worker: bool,
+    pub game_backend_requested: Option<tdark_core::graphics::GraphicsBackend>,
+    pub preview_aim_ray: Option<tdark_core::simulation::InputRay>,
+    pub capture_surface: Option<u64>,
     pub launcher: bool,
     pub exit_requested: bool,
     pub create_project_open: bool,
@@ -47,6 +54,11 @@ pub struct EditorState {
     pub project: Project,
     pub asset_index: tdark_core::assets::AssetIndex,
     pub asset_browser: crate::asset_browser::AssetBrowser,
+    pub model_issues: std::collections::BTreeMap<String, String>,
+    pub model_recheck: Option<String>,
+    pub fracture_request: Option<EntityId>,
+    pub fracture_busy: bool,
+    pub fracture_preview: Option<EntityId>,
     pub pending_asset_drop: Option<(PathBuf, bevy::prelude::Vec2)>,
     pub project_dir: PathBuf,
     pub path: PathBuf,
@@ -66,6 +78,7 @@ pub struct EditorState {
     pub about_open: bool,
     pub help_open: bool,
     pub settings: Settings,
+    pub settings_path: PathBuf,
     pub status: String,
     pub logs: Vec<String>,
     pub dirty: bool,
@@ -92,7 +105,10 @@ pub struct EditorState {
     pub elapsed: f32,
     pub auto_capture: bool,
     pub dock: Option<egui_dock::DockState<String>>,
+    pub detached_panels: Vec<String>,
     pub terrain_tool: bool,
+    pub brush: crate::terrain_tools::BrushState,
+    pub vegetation_summary: String,
     pub navigation_debug: bool,
     pub navigation_summary: (usize, usize, usize),
     pub brush_radius: f32,
@@ -133,6 +149,11 @@ impl EditorState {
                     project_dir.join(&project.entry_scene)
                 }
             });
+        let path = if path.is_relative() && !path.exists() {
+            project_dir.join(path)
+        } else {
+            path
+        };
         let scene = if path.exists() {
             match io::load_scene(&path) {
                 Ok(s) => s,
@@ -152,8 +173,15 @@ impl EditorState {
         let simulation = standalone.then(|| tdark_core::simulation::Simulation::new(scene.clone()));
         let asset_index = io::read(&project_dir.join("assets-index.json")).unwrap_or_default();
         let mut settings = Settings::default();
-        let saved = io::read(&project_dir.join(".tdark/settings.json"))
-            .unwrap_or_else(|_| project.initial_settings.clone());
+        let settings_path = args
+            .windows(2)
+            .find(|pair| {
+                pair[0] == "--diagnostic-settings"
+                    || (pair[0] == "--preview-settings" && standalone)
+            })
+            .map(|pair| PathBuf::from(&pair[1]))
+            .unwrap_or_else(|| project_dir.join(".tdark/settings.json"));
+        let saved = io::read(&settings_path).unwrap_or_else(|_| project.initial_settings.clone());
         if settings
             .apply_with_timeout(saved, Duration::from_secs(15))
             .is_ok()
@@ -164,6 +192,13 @@ impl EditorState {
             crate::projects::remember(&project_dir, &project.name);
         }
         Self {
+            preview: None,
+            game_texture: None,
+            preview_aim_ray: None,
+            capture_surface: None,
+            editor_backend: String::new(),
+            render_worker: args.iter().any(|a| a == "--render-worker"),
+            game_backend_requested: None,
             launcher,
             exit_requested: false,
             create_project_open: false,
@@ -191,6 +226,11 @@ impl EditorState {
             project,
             asset_index,
             asset_browser: Default::default(),
+            model_issues: Default::default(),
+            model_recheck: None,
+            fracture_request: None,
+            fracture_busy: false,
+            fracture_preview: None,
             pending_asset_drop: None,
             project_dir,
             path,
@@ -210,6 +250,7 @@ impl EditorState {
             about_open: false,
             help_open: false,
             settings,
+            settings_path,
             status: "Pronto".into(),
             logs,
             dirty: false,
@@ -242,7 +283,13 @@ impl EditorState {
                 .iter()
                 .any(|a| a == "--capture-tour" || a == "--capture-launcher"),
             dock: None,
+            detached_panels: Vec::new(),
             terrain_tool: false,
+            brush: crate::terrain_tools::BrushState {
+                density: 3.,
+                ..Default::default()
+            },
+            vegetation_summary: String::new(),
             navigation_debug: false,
             navigation_summary: (0, 0, 0),
             brush_radius: 3.,
@@ -256,26 +303,50 @@ impl EditorState {
     pub fn active_scene(&self) -> &Scene {
         self.live.as_ref().map(|s| &s.scene).unwrap_or(&self.scene)
     }
+    pub fn render_visible(&self, id: EntityId) -> bool {
+        let scene = self.active_scene();
+        if !self.standalone
+            && !self.game_view
+            && let Some(root) = self.fracture_preview
+            && let Some(config) = scene
+                .entity(root)
+                .and_then(|entity| entity.destructible.as_ref())
+            && !config.broken
+            && !config.fragments.is_empty()
+        {
+            if id == root {
+                return false;
+            }
+            if config.fragments.contains(&id) {
+                return scene.enabled_in_hierarchy(id);
+            }
+        }
+        scene.render_visible(id)
+    }
     pub fn render_alpha(&self) -> f32 {
         self.live
             .as_ref()
             .map(|s| {
-                let extra = if self.standalone
-                    || s.paused
-                    || self.session.as_ref().is_some_and(|p| p.paused)
-                {
-                    0.
-                } else {
-                    self.sample_received.elapsed().as_secs_f32() / tdark_core::physics::FIXED_DT
-                };
-                (s.interpolation_alpha + extra).clamp(0., 1.)
+                // The embedded simulation already supplies this frame's alpha.
+                // Advancing it separately for each mesh jitters shared hierarchies.
+                s.interpolation_alpha.clamp(0., 1.)
             })
             .unwrap_or(1.)
     }
     pub fn render_matrix(&self, id: EntityId) -> bevy::prelude::Mat4 {
         self.live
             .as_ref()
-            .map(|s| s.world_matrix(id, self.render_alpha()))
+            .map(|s| {
+                crate::camera_anchor::matrix(
+                    &s.scene,
+                    s,
+                    id,
+                    self.render_alpha(),
+                    self.game_yaw,
+                    self.game_pitch,
+                    self.third_person,
+                )
+            })
             .unwrap_or_else(|| self.scene.world_matrix(id))
     }
     pub fn render_ragdoll_pose(
@@ -408,15 +479,21 @@ impl EditorState {
             self.game_pitch = -player.transform.rotation.x.to_radians();
         }
         self.action_serials.clear();
-        if let Some(dock) = &mut self.dock
-            && let Some(path) = dock.find_tab(&"Game".to_owned())
-        {
-            let _ = dock.set_active_tab(path);
+        if !self.standalone {
+            crate::dock::select_view(self, "Game");
         }
         self.third_person = self.project.camera.initial_third_person;
-        self.log("Play dentro do editor ? scripts j? carregados ? sem compila??o");
+        self.log(if self.standalone {
+            "Prévia iniciada com os scripts carregados; sem compilação."
+        } else {
+            "Play dentro do editor; scripts já carregados; sem compilação."
+        });
     }
     pub fn stop(&mut self) {
+        self.preview = None;
+        self.game_texture = None;
+        self.preview_aim_ray = None;
+        self.game_backend_requested = None;
         self.pointer_captured = false;
         self.play_requested = false;
         if self.session.take().is_some() {
@@ -476,6 +553,7 @@ impl EditorState {
         }
     }
     pub fn send_edit(&mut self) {
+        self.active_scene_mut().break_edited_prefabs();
         self.dirty = true;
         if let (Some(_), Some(live), Some(before)) =
             (&self.session, &self.live, &self.received_scene)

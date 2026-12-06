@@ -527,6 +527,12 @@ checksum = "9e1b586273c5702936fe7b7d6896644d8be71e6314cfe09d3167c95f712589e8"
 
 [[package]]
 name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
+name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
@@ -1670,8 +1676,10 @@ dependencies = [
  "bevy_derive",
  "bevy_diagnostic",
  "bevy_ecs",
+ "bevy_extract",
  "bevy_image",
  "bevy_light",
+ "bevy_material",
  "bevy_math",
  "bevy_mesh",
  "bevy_pbr",
@@ -2269,7 +2277,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
- "windows 0.61.3",
+ "windows 0.62.0",
 ]
 
 [[package]]
@@ -5947,17 +5955,21 @@ dependencies = [
 name = "tdark-desktop"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "bevy",
  "bevy_egui",
  "bevy_framegen",
  "egui_dock",
  "gltf",
  "libloading",
+ "memmap2",
+ "percent-encoding",
  "rfd",
  "serde",
  "serde_json",
  "sysinfo",
  "tdark-core",
+ "tdark-services",
  "windows 0.62.0",
 ]
 
@@ -5967,6 +5979,15 @@ version = "0.1.0"
 dependencies = [
  "tdark-core",
  "tdark-desktop",
+]
+
+[[package]]
+name = "tdark-services"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

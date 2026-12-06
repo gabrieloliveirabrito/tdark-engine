@@ -12,15 +12,19 @@ sync = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sync)
 
 
+def copy_rule_set(root):
+    shutil.copytree(sync.ROOT / ".cursor", root / ".cursor")
+    for name in sync.RULES + [".gitignore"]:
+        shutil.copy2(sync.ROOT / name, root / name)
+
+
 class SyncTests(unittest.TestCase):
     def test_concurrent_processes_keep_one_revision(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            for name in [*sync.RULES, ".gitignore", ".cursor/sync-state.json"]:
-                (root / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(sync.ROOT / name, root / name)
+            copy_rule_set(root)
             path = root / "CLAUDE.md"
-            path.write_text(path.read_text(encoding="utf-8") + "\nRegra concorrente.\n", encoding="utf-8")
+            path.write_text(sync.body(path) + "\nRegra concorrente.\n", encoding="utf-8")
             code = "import importlib.util,sys,pathlib; spec=importlib.util.spec_from_file_location('sync',sys.argv[1]); module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module); module.ROOT=pathlib.Path(sys.argv[2]); module.sync(); module.sync(check=True)"
             processes = [subprocess.Popen([sys.executable, "-c", code, str(Path(sync.__file__)), str(root)]) for _ in range(4)]
             for process in processes:
@@ -32,9 +36,7 @@ class SyncTests(unittest.TestCase):
         original = sync.ROOT
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            for name in [*sync.RULES, ".gitignore", ".cursor/sync-state.json"]:
-                (root / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(original / name, root / name)
+            copy_rule_set(root)
             previous = (root / "AGENTS.md").read_bytes()
             (root / "CLAUDE.md").write_text("", encoding="utf-8")
             sync.ROOT = root
@@ -49,14 +51,12 @@ class SyncTests(unittest.TestCase):
         original = sync.ROOT
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            for name in [*sync.RULES, ".gitignore", ".cursor/sync-state.json"]:
-                (root / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(original / name, root / name)
+            copy_rule_set(root)
             sync.ROOT = root
             try:
                 sync.sync(check=True)
                 for source in sync.RULES:
-                    (root / source).write_text((root / source).read_text(encoding="utf-8") + "\nNova regra.\n", encoding="utf-8")
+                    (root / source).write_text(sync.body(root / source) + "\nNova regra.\n", encoding="utf-8")
                     sync.sync()
                     self.assertEqual(len({sync.body(root / f) for f in sync.RULES}), 1)
                 old = (root / "AGENTS.md").read_text(encoding="utf-8")
@@ -74,6 +74,51 @@ class SyncTests(unittest.TestCase):
                     sync.sync()
                 sync.sync(source="AGENTS.md")
                 sync.sync(check=True)
+            finally:
+                sync.ROOT = original
+
+    def test_rule_line_endings_keep_revision_but_content_changes_do_not(self):
+        original = sync.ROOT
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            copy_rule_set(root)
+            for suffix in (".md", ".mdc"):
+                (root / ".cursor/rules" / ("line-endings" + suffix)).write_bytes(b"Regra adicional.\n")
+            sync.ROOT = root
+            try:
+                sync.sync()
+                manifest = (root / ".cursor/sync-state.json").read_bytes()
+                for path in (root / ".cursor/rules").iterdir():
+                    if path.suffix in {".md", ".mdc"}:
+                        text = path.read_text(encoding="utf-8")
+                        path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
+                self.assertEqual(sync.sync(check=True), [])
+                self.assertEqual(sync.sync(), [])
+                self.assertEqual((root / ".cursor/sync-state.json").read_bytes(), manifest)
+                for path in (root / ".cursor/rules").iterdir():
+                    if path.suffix in {".md", ".mdc"}:
+                        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n"))
+                self.assertEqual(sync.sync(check=True), [])
+                (root / ".cursor/rules/line-endings.mdc").write_bytes(b"Regra alterada.\n")
+                with self.assertRaisesRegex(ValueError, "Sincroniza"):
+                    sync.sync(check=True)
+            finally:
+                sync.ROOT = original
+
+    def test_binary_extras_keep_original_bytes(self):
+        original = sync.ROOT
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            copy_rule_set(root)
+            path = root / ".cursor/extra.bin"
+            path.write_bytes(b"\x00\xff\r\n")
+            sync.ROOT = root
+            try:
+                sync.sync()
+                sync.sync(check=True)
+                path.write_bytes(b"\x00\xff\n")
+                with self.assertRaisesRegex(ValueError, "Sincroniza"):
+                    sync.sync(check=True)
             finally:
                 sync.ROOT = original
 

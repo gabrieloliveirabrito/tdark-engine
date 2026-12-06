@@ -1,0 +1,102 @@
+{
+  "frame_interval_ms": 11.693499565124512,
+  "recent_max_frame_interval_ms": 62.0531005859375,
+  "cpu_stage_ms": [
+    [
+      "code_watch",
+      0.0005
+    ],
+    [
+      "graphics",
+      0.0275
+    ],
+    [
+      "interface",
+      0.5039
+    ],
+    [
+      "report_write",
+      3.251
+    ],
+    [
+      "sync_scene",
+      0.49050000000000005
+    ],
+    [
+      "update",
+      0.009300000000000001
+    ]
+  ],
+  "surface_acquire_ms": 0.0275,
+  "surface_timeouts": 0,
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "backend": "Vulkan",
+  "fsr_available": true,
+  "dlss_available": true,
+  "dlss_frame_generation_available": true,
+  "ray_tracing_available": true,
+  "ray_tracing_missing_features": "",
+  "upscaling_requested": "Desligada",
+  "frame_generation_requested": "Desligada",
+  "ray_tracing_active": "Desligado",
+  "frames_rendered": 0,
+  "frames_generated": 0,
+  "fps_rendered": null,
+  "fps_presented": null,
+  "note": "",
+  "auto_exposure_active": true,
+  "gpu_pass_ms": [
+    [
+      "render/bin_unpacking",
+      0.00988480887629331
+    ],
+    [
+      "render/early_mesh_preprocessing",
+      0.012072167891074258
+    ],
+    [
+      "render/lightprobe_copy",
+      0.011604604948318062
+    ],
+    [
+      "render/lightprobe_downsampling_first_pass",
+      0.013276874786261465
+    ],
+    [
+      "render/lightprobe_downsampling_second_pass",
+      0.010204593697974136
+    ],
+    [
+      "render/lightprobe_irradiance_map",
+      0.41899654151826066
+    ],
+    [
+      "render/lightprobe_radiance_map",
+      0.18526228598401578
+    ],
+    [
+      "render/sparse buffer updates",
+      0.005522128782093486
+    ],
+    [
+      "render/uniform_allocation",
+      0.010538488250224114
+    ]
+  ],
+  "ray_reconstruction_available": false,
+  "denoising_active": false,
+  "reconstruction_active": "Nenhum passe DLSS medido neste momento",
+  "mesh_entities": 229,
+  "visible_mesh_entities": 229,
+  "raytracing_mesh_entities": 0,
+  "camera_position": [
+    11.01837,
+    10.159142,
+    14.105507
+  ],
+  "pipeline_health": {
+    "ready": 89,
+    "pending": 0,
+    "errors": []
+  }
+}

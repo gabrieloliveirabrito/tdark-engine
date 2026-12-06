@@ -7,6 +7,16 @@ pub struct Environment {
     pub automatic: bool,
     pub day_seconds: f32,
     pub paused: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exposure_ev100: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_exposure: Option<bool>,
+    #[serde(default)]
+    pub wind: crate::wind::WindSettings,
+    #[serde(default)]
+    pub wind_seconds: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wind_transition: Option<crate::wind::WindTransition>,
 }
 impl Default for Environment {
     fn default() -> Self {
@@ -15,6 +25,11 @@ impl Default for Environment {
             automatic: false,
             day_seconds: 600.,
             paused: false,
+            exposure_ev100: None,
+            auto_exposure: None,
+            wind: Default::default(),
+            wind_seconds: 0.,
+            wind_transition: None,
         }
     }
 }
@@ -27,6 +42,46 @@ pub struct Sun {
     pub ambient: f32,
 }
 impl Environment {
+    pub fn set_wind(&mut self, wind: crate::wind::WindSettings) -> Result<(), String> {
+        wind.validate()?;
+        self.wind = wind;
+        self.wind_transition = None;
+        Ok(())
+    }
+    pub fn transition_wind(
+        &mut self,
+        target: crate::wind::WindSettings,
+        seconds: f32,
+    ) -> Result<(), String> {
+        target.validate()?;
+        if !seconds.is_finite() || seconds < 0. {
+            return Err("Duração de transição inválida".into());
+        }
+        if seconds == 0. {
+            return self.set_wind(target);
+        }
+        let mut from = self.wind.clone();
+        let mut destination = target.clone();
+        if !from.enabled {
+            from.velocity = Vec3::ZERO;
+            from.gust_strength = 0.;
+            from.turbulence = 0.;
+        }
+        if !destination.enabled {
+            destination.velocity = Vec3::ZERO;
+            destination.gust_strength = 0.;
+            destination.turbulence = 0.;
+        }
+        self.wind_transition = Some(crate::wind::WindTransition {
+            from,
+            target: destination,
+            duration: seconds,
+            elapsed: 0.,
+        });
+        self.wind = self.wind_transition.as_ref().unwrap().from.clone();
+        self.wind_transition.as_mut().unwrap().target.enabled = target.enabled;
+        Ok(())
+    }
     pub fn set_time(&mut self, hhmm: &str) -> Result<(), &'static str> {
         let (h, m) = hhmm.split_once(':').ok_or("Use HH:MM")?;
         if h.len() != 2 || m.len() != 2 {
@@ -45,6 +100,19 @@ impl Environment {
         format!("{:02}:{:02}", m / 60, m % 60)
     }
     pub fn tick(&mut self, seconds: f32, game_paused: bool) {
+        if !game_paused {
+            self.wind_seconds += seconds.max(0.);
+            if let Some(transition) = &mut self.wind_transition {
+                transition.elapsed += seconds.max(0.);
+                self.wind = transition
+                    .from
+                    .interpolate(&transition.target, transition.elapsed / transition.duration);
+                if transition.elapsed >= transition.duration {
+                    self.wind = transition.target.clone();
+                    self.wind_transition = None;
+                }
+            }
+        }
         if self.automatic && !self.paused && !game_paused {
             self.minutes = (self.minutes + seconds.max(0.) * 1440. / self.day_seconds.max(1.))
                 .rem_euclid(1440.);

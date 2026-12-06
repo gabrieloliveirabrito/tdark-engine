@@ -1,0 +1,13 @@
+{
+  "source": "https://sketchfab.com/3d-models/m4-fps-weapon-animations-pack-v1-662fc74dda2646cfb48fc610705768ef",
+  "title": "M4 - FPS Weapon Animations Pack (v.1)",
+  "author": "BarcodeGames",
+  "author_url": "https://sketchfab.com/barcodegames",
+  "license": "CC-BY-4.0",
+  "license_url": "http://creativecommons.org/licenses/by/4.0/",
+  "archive_sha256": "f67898c40c84104d872303a61dde2ce23ff1e8a7d0cbf9ad3d976f3747a9afc8",
+  "modifications": "FBX converted to GLB with original hands, rifle and animations; camera-space origin; PBR materials connected. No decimation.",
+  "output_sha256": {
+    "M4Fps.glb": "feaa59f0d3c16af834bd0f642b2ba1dbccb95ca59a80935d98fdb3bf6cdf6096"
+  }
+}

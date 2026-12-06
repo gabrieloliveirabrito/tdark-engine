@@ -47,6 +47,16 @@ impl PluginGroup for SolariPlugins {
 }
 
 impl SolariPlugins {
+    /// Requirements for the geometry representation supported by this device.
+    /// DX12 uses ordinary storage buffers in place of buffer binding arrays.
+    pub fn required_wgpu_features_for(features: WgpuFeatures) -> WgpuFeatures {
+        if features.contains(WgpuFeatures::BUFFER_BINDING_ARRAY) {
+            Self::required_wgpu_features()
+        } else {
+            Self::required_wgpu_features() - WgpuFeatures::BUFFER_BINDING_ARRAY
+        }
+    }
+
     /// [`WgpuFeatures`] required for these plugins to function.
     pub fn required_wgpu_features() -> WgpuFeatures {
         WgpuFeatures::EXPERIMENTAL_RAY_QUERY

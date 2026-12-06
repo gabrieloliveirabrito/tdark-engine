@@ -21,6 +21,11 @@ use wgpu::{
 
 pub mod screenshot;
 
+/// Last acquisition duration in milliseconds and total surface timeouts.
+/// Shared with the main world without making presentation wait for a reader.
+#[derive(Resource, Default, Clone)]
+pub struct SurfaceAcquisitionTimings(pub std::sync::Arc<std::sync::Mutex<(f64, u64)>>);
+
 use screenshot::ScreenshotPlugin;
 
 pub struct WindowRenderPlugin;
@@ -259,6 +264,7 @@ pub fn prepare_windows(
     mut windows: Query<(MainEntity, &mut ExtractedWindow, Option<&SurfaceData>)>,
     render_device: Res<RenderDevice>,
     sorted_cameras: Res<crate::camera::SortedCameras>,
+    timings: Option<Res<SurfaceAcquisitionTimings>>,
     #[cfg(target_os = "linux")] render_instance: Res<RenderInstance>,
 ) {
     for (main_entity, mut window, maybe_surface_data) in &mut windows {
@@ -312,7 +318,17 @@ pub fn prepare_windows(
         };
 
         let surface = &surface_data.surface;
-        match surface.get_current_texture() {
+        let started = std::time::Instant::now();
+        let frame = surface.get_current_texture();
+        if let Some(timings) = &timings
+            && let Ok(mut sample) = timings.0.try_lock()
+        {
+            sample.0 = started.elapsed().as_secs_f64() * 1000.;
+            if matches!(frame, wgpu::CurrentSurfaceTexture::Timeout) {
+                sample.1 += 1;
+            }
+        }
+        match frame {
             wgpu::CurrentSurfaceTexture::Success(surface_texture)
             | wgpu::CurrentSurfaceTexture::Suboptimal(surface_texture) => {
                 window.set_swapchain_texture(surface_texture);

@@ -1,0 +1,7 @@
+---
+description: "PBR, backends, reflexos, RT/PT e DLSS/FSR."
+globs: "crates/desktop/src/graphics.rs,crates/desktop/src/environment.rs,crates/desktop/src/reflections.rs,crates/desktop/src/render_probe.rs,crates/desktop/src/skinning.rs,crates/desktop/src/*.wesl,vendor/bevy_render/**,vendor/bevy_solari/**"
+alwaysApply: false
+---
+
+Ao trabalhar em renderização e qualidade gráfica, leia e siga `SPECS/007-renderizacao.md`.

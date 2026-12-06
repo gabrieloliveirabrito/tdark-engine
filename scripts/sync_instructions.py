@@ -28,6 +28,12 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def extra_digest(path):
+    if path.suffix in {".md", ".mdc"}:
+        return digest(path.read_text(encoding="utf-8"))
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 @contextmanager
 def exclusive():
     directory = ROOT / ".tdark"
@@ -76,7 +82,7 @@ def synchronize(check=False, source=None):
         raise ValueError("Regra compartilhada vazia; aguardando conteúdo válido")
     ignore = "\n".join(line for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
                        if not line.startswith(IGNORE_MARK)).rstrip() + "\n"
-    extras = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+    extras = {p.relative_to(ROOT).as_posix(): extra_digest(p)
               for p in sorted((ROOT / ".cursor").rglob("*"))
               if p.is_file() and p.relative_to(ROOT).as_posix() not in RULES + [".cursor/sync-state.json"]}
     revision = digest(canonical + ignore + json.dumps(extras, sort_keys=True))[:16]

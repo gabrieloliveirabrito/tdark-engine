@@ -1,0 +1,248 @@
+{
+  "complete": true,
+  "stage": 12,
+  "observations": [
+    {
+      "label": "fps-approach",
+      "file": "docs/captures/fps-combat-v5\\01-fps-approach.png",
+      "tick": 133,
+      "player_position": [
+        7.010929039097391e-6,
+        0.9230999946594238,
+        14.000008583068848
+      ],
+      "player_health": 100.0,
+      "enemy_position": [
+        15.17984676361084,
+        0.912558376789093,
+        -12.981863021850586
+      ],
+      "enemy_health": 100.0,
+      "enemy_displacement": 5.669847011566162,
+      "enemy_reloading": false,
+      "boundary_recoveries": 0
+    },
+    {
+      "label": "fps-enemy-fire",
+      "file": "docs/captures/fps-combat-v5\\02-fps-enemy-fire.png",
+      "tick": 345,
+      "player_position": [
+        7.010929039097391e-6,
+        0.9230999946594238,
+        14.000008583068848
+      ],
+      "player_health": 90.0,
+      "enemy_position": [
+        10.7672758102417,
+        0.9102635979652405,
+        -5.137027263641357
+      ],
+      "enemy_health": 100.0,
+      "enemy_displacement": 14.670402526855469,
+      "enemy_reloading": false,
+      "boundary_recoveries": 0
+    },
+    {
+      "label": "fps-enemy-reload",
+      "file": "docs/captures/fps-combat-v5\\03-fps-enemy-reload.png",
+      "tick": 563,
+      "player_position": [
+        7.010929039097391e-6,
+        0.9230999946594238,
+        14.000008583068848
+      ],
+      "player_health": 40.0,
+      "enemy_position": [
+        10.767282485961914,
+        0.9129000306129456,
+        -5.137028217315674
+      ],
+      "enemy_health": 100.0,
+      "enemy_displacement": 14.670390129089355,
+      "enemy_reloading": true,
+      "boundary_recoveries": 0
+    },
+    {
+      "label": "fps-enemy-defeated",
+      "file": "docs/captures/fps-combat-v5\\04-fps-enemy-defeated.png",
+      "tick": 672,
+      "player_position": [
+        7.010929039097391e-6,
+        0.9230999946594238,
+        14.000008583068848
+      ],
+      "player_health": 40.0,
+      "enemy_position": [
+        10.767282485961914,
+        0.9129000306129456,
+        -5.137028217315674
+      ],
+      "enemy_health": 0.0,
+      "enemy_displacement": 14.670390129089355,
+      "enemy_reloading": true,
+      "boundary_recoveries": 0
+    },
+    {
+      "label": "fps-player-reload",
+      "file": "docs/captures/fps-combat-v5\\05-fps-player-reload.png",
+      "tick": 760,
+      "player_position": [
+        7.010929039097391e-6,
+        0.9230999946594238,
+        14.000008583068848
+      ],
+      "player_health": 40.0,
+      "enemy_position": [
+        10.767282485961914,
+        0.9129000306129456,
+        -5.137028217315674
+      ],
+      "enemy_health": 0.0,
+      "enemy_displacement": 14.670390129089355,
+      "enemy_reloading": true,
+      "boundary_recoveries": 0
+    },
+    {
+      "label": "fps-spawn-recovery",
+      "file": "docs/captures/fps-combat-v5\\06-fps-spawn-recovery.png",
+      "tick": 925,
+      "player_position": [
+        7.063066277623875e-6,
+        0.9230999946594238,
+        14.000006675720215
+      ],
+      "player_health": 40.0,
+      "enemy_position": [
+        17.511388778686523,
+        0.9105949401855469,
+        -17.131397247314453
+      ],
+      "enemy_health": 100.0,
+      "enemy_displacement": 0.9113764762878418,
+      "enemy_reloading": false,
+      "boundary_recoveries": 1
+    },
+    {
+      "label": "fps-world-border",
+      "file": "docs/captures/fps-combat-v5\\07-fps-world-border.png",
+      "tick": 979,
+      "player_position": [
+        45.174285888671875,
+        0.9230425357818604,
+        13.999991416931152
+      ],
+      "player_health": 40.0,
+      "enemy_position": [
+        16.423377990722656,
+        0.9119921922683716,
+        -15.108904838562012
+      ],
+      "enemy_health": 100.0,
+      "enemy_displacement": 3.2067787647247314,
+      "enemy_reloading": false,
+      "boundary_recoveries": 1
+    },
+    {
+      "label": "fps-arena-96m",
+      "file": "docs/captures/fps-combat-v5\\08-fps-arena-96m.png",
+      "tick": 1010,
+      "player_position": [
+        45.173988342285156,
+        0.9230971932411194,
+        13.99998950958252
+      ],
+      "player_health": 40.0,
+      "enemy_position": [
+        17.603120803833008,
+        0.9099789261817932,
+        -14.467822074890137
+      ],
+      "enemy_health": 100.0,
+      "enemy_displacement": 3.475149154663086,
+      "enemy_reloading": false,
+      "boundary_recoveries": 1
+    }
+  ],
+  "renderer": {
+    "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "backend": "Dx12",
+    "fsr_available": true,
+    "dlss_available": true,
+    "dlss_frame_generation_available": true,
+    "ray_tracing_available": false,
+    "ray_tracing_missing_features": "Features { features_wgpu: FeaturesWGPU(BUFFER_BINDING_ARRAY), features_webgpu: FeaturesWebGPU(0x0) }",
+    "upscaling_requested": "Desligada",
+    "frame_generation_requested": "Desligada",
+    "ray_tracing_active": "Desligado",
+    "frames_rendered": 0,
+    "frames_generated": 0,
+    "fps_rendered": null,
+    "fps_presented": null,
+    "note": "",
+    "auto_exposure_active": true,
+    "gpu_pass_ms": [
+      [
+        "render/bin_unpacking",
+        0.023552
+      ],
+      [
+        "render/early_mesh_preprocessing",
+        0.007168
+      ],
+      [
+        "render/lightprobe_copy",
+        0.004096
+      ],
+      [
+        "render/lightprobe_downsampling_first_pass",
+        0.007168
+      ],
+      [
+        "render/lightprobe_downsampling_second_pass",
+        0.003072
+      ],
+      [
+        "render/lightprobe_irradiance_map",
+        0.370688
+      ],
+      [
+        "render/lightprobe_radiance_map",
+        0.186368
+      ],
+      [
+        "render/sparse buffer updates",
+        0.004352
+      ],
+      [
+        "render/uniform_allocation",
+        0.0256
+      ]
+    ],
+    "ray_reconstruction_available": false,
+    "denoising_active": false,
+    "reconstruction_active": "Nenhum passe DLSS medido neste momento",
+    "mesh_entities": 243,
+    "visible_mesh_entities": 243,
+    "raytracing_mesh_entities": 0,
+    "camera_position": [
+      -32.25799560546875,
+      58.82320022583008,
+      47.15138244628906
+    ],
+    "pipeline_health": {
+      "ready": 86,
+      "pending": 0,
+      "errors": []
+    }
+  },
+  "metrics": {
+    "tick": 1010,
+    "footsteps": 14,
+    "nav_polygons": 19901,
+    "routes_rebuilt": 27,
+    "boundary_recoveries": 1,
+    "simulation_ms": null,
+    "memory_bytes": null
+  },
+  "note": "Real native render and embedded gameplay. Controlled camera and temporary Play edits; no scene saved. No manual playtest or audio listening."
+}

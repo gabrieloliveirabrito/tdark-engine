@@ -9,7 +9,7 @@
       "transform": {
         "position": [
           0,
-          0,
+          0.97,
           0
         ],
         "rotation": [
@@ -18,12 +18,12 @@
           0
         ],
         "scale": [
-          1,
-          1,
-          1
+          0.55,
+          1.78,
+          0.55
         ]
       },
-      "body": "Fixed",
+      "body": "Character",
       "velocity": [
         0.0,
         0.0,
@@ -35,12 +35,79 @@
       "navigation_obstacle": false,
       "living": {
         "health": 100,
-        "speed": 0
+        "speed": 2.6
       },
       "class": {
-        "rust_type": "tdark_sandbox::gameplay::fps::Target",
+        "rust_type": "tdark_sandbox::gameplay::soldier::Soldier",
         "properties": {
-          "respawn_remaining": 0
+          "detection_range": 65,
+          "attack_range": 22,
+          "damage": 10,
+          "fire_interval": 0.65,
+          "respawn_remaining": 0,
+          "animations": {
+            "Idle": {
+              "clip": 1,
+              "duration": 3
+            },
+            "Walk": {
+              "clip": 2,
+              "duration": 1.0666666666666667
+            },
+            "Fire": {
+              "clip": 3,
+              "duration": 0.43333333333333335
+            },
+            "Reload": {
+              "clip": 4,
+              "duration": 2.2
+            }
+          }
+        }
+      },
+      "collider": {
+        "sensor": false,
+        "layer": 1,
+        "friction": 0.7,
+        "restitution": 0.1,
+        "surface": "stone"
+      },
+      "character_controller": {
+        "step_height": 0.35,
+        "slope_degrees": 45.0,
+        "snap_distance": 0.25,
+        "jump_speed": 5.5
+      },
+      "navigation": {
+        "speed": 2.6,
+        "patrol": [],
+        "patrol_index": 0
+      },
+      "footsteps": {
+        "stride_metres": 1.6,
+        "distance": 0,
+        "last_surface": "stone",
+        "mode": "Auto",
+        "surface_sounds": {
+          "metal": [
+            "step-metal-1.wav",
+            "step-metal-2.wav"
+          ],
+          "stone": [
+            "step-stone-1.wav",
+            "step-stone-2.wav"
+          ],
+          "wood": [
+            "step-wood-1.wav",
+            "step-wood-2.wav"
+          ]
+        },
+        "fallback_sounds": [
+          "step.wav"
+        ],
+        "volume": 0.35,
+        "animation_source": {
+          "id": 5311
         }
       }
     },
@@ -51,7 +118,7 @@
       "transform": {
         "position": [
           0,
-          0,
+          -0.5,
           0
         ],
         "rotation": [
@@ -60,9 +127,9 @@
           0
         ],
         "scale": [
-          1,
-          1,
-          1
+          1.8181818181818181,
+          0.5617977528089888,
+          1.8181818181818181
         ]
       },
       "body": "Fixed",
@@ -76,13 +143,15 @@
       "interactable": false,
       "navigation_obstacle": false,
       "parent": 5310,
-      "gltf_asset": "Models/Characters/Soldier/Soldier-optimized.glb",
+      "gltf_asset": "Models/Characters/TacticalSoldier/TacticalSoldier.glb",
       "animator": {
-        "asset": "Models/Characters/Soldier/Soldier-optimized.glb",
+        "asset": "Models/Characters/TacticalSoldier/TacticalSoldier.glb",
         "clip": 1,
-        "speed": 1,
         "duration_seconds": 3,
-        "foot_markers": []
+        "speed": 1,
+        "foot_markers": [],
+        "once": false,
+        "restart": 0
       }
     },
     {
@@ -96,9 +165,9 @@
           0
         ],
         "rotation": [
-          0,
-          0,
-          0
+          -54.48257144302123,
+          -9.285570459646049,
+          -5.457716870925226
         ],
         "scale": [
           1,
@@ -125,12 +194,12 @@
     },
     {
       "id": 5313,
-      "name": "Soldier / collision",
+      "name": "Soldier / collider moved to Living",
       "enabled": true,
       "transform": {
         "position": [
           0,
-          0.89,
+          0,
           0
         ],
         "rotation": [
@@ -139,9 +208,9 @@
           0
         ],
         "scale": [
-          0.55,
-          1.78,
-          0.55
+          1,
+          1,
+          1
         ]
       },
       "body": "Fixed",
@@ -154,14 +223,117 @@
       "audio_listener": false,
       "interactable": false,
       "navigation_obstacle": false,
-      "parent": 5310,
-      "collider": {
-        "sensor": false,
-        "layer": 1,
-        "friction": 0.7,
-        "restitution": 0.1,
-        "surface": "stone"
-      }
+      "parent": 5310
+    },
+    {
+      "id": 5347,
+      "name": "Soldier / tracer",
+      "enabled": false,
+      "transform": {
+        "position": [
+          0,
+          0.5,
+          1.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.07,
+          0.04,
+          0.07
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          1,
+          0.6,
+          0.15
+        ],
+        "metallic": 0.08,
+        "roughness": 0.8,
+        "emissive": [
+          14,
+          5,
+          0.4
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      },
+      "parent": 5310
+    },
+    {
+      "id": 5348,
+      "name": "Soldier / muzzle flash",
+      "enabled": false,
+      "transform": {
+        "position": [
+          -0.3272727272727272,
+          0.16853932584269662,
+          1.727272727272727
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.07,
+          0.04,
+          0.07
+        ]
+      },
+      "mesh": {
+        "primitive": "Cube",
+        "tessellation": 24,
+        "color": [
+          1,
+          0.6,
+          0.15
+        ],
+        "metallic": 0.08,
+        "roughness": 0.8,
+        "emissive": [
+          14,
+          5,
+          0.4
+        ]
+      },
+      "body": "Fixed",
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spawn_point": false,
+      "audio_listener": false,
+      "interactable": false,
+      "navigation_obstacle": false,
+      "rigid_body": {
+        "mass_kg": 1.0,
+        "linear_damping": 0.1,
+        "angular_damping": 0.1,
+        "ccd": true
+      },
+      "parent": 5310
     }
   ]
 }

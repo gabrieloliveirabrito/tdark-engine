@@ -61,6 +61,27 @@ pub struct GraphicsSettings {
     pub sharpness: f32,
     pub exposure_ev100: f32,
     pub bloom: bool,
+    pub raster_reflections: RasterReflections,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RasterReflections {
+    pub ssr: bool,
+    pub planar: bool,
+    pub probes: bool,
+    pub planar_scale: f32,
+    pub probe_resolution: u32,
+}
+impl Default for RasterReflections {
+    fn default() -> Self {
+        Self {
+            ssr: true,
+            planar: true,
+            probes: true,
+            planar_scale: 0.5,
+            probe_resolution: 256,
+        }
+    }
 }
 impl Default for GraphicsSettings {
     fn default() -> Self {
@@ -76,12 +97,16 @@ impl Default for GraphicsSettings {
             sharpness: 0.15,
             exposure_ev100: 9.7,
             bloom: true,
+            raster_reflections: Default::default(),
         }
     }
 }
 impl GraphicsSettings {
     pub fn validate(&self) -> bool {
-        self.sharpness.is_finite()
+        self.raster_reflections.planar_scale.is_finite()
+            && (0.1..=1.).contains(&self.raster_reflections.planar_scale)
+            && (64..=1024).contains(&self.raster_reflections.probe_resolution)
+            && self.sharpness.is_finite()
             && (0. ..=1.).contains(&self.sharpness)
             && self.exposure_ev100.is_finite()
             && (-6. ..=20.).contains(&self.exposure_ev100)
