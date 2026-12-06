@@ -429,8 +429,7 @@ pub fn apply(
             .iter()
             .any(|(pass, _)| pass.contains("dlss_super_resolution"))
     {
-        status.reconstruction_active =
-            "ReSTIR ativo; DLSS Ray Reconstruction não observado".into();
+        status.reconstruction_active = "ReSTIR ativo; DLSS Ray Reconstruction não observado".into();
     }
     status.ray_samples_per_frame = if rt && config.ray_tracing == RayTracing::Realtime {
         match config.ray_tracing_quality {

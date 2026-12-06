@@ -36,9 +36,13 @@ pub struct Pending {
 impl Pending {
     pub fn respond(self, result: Result<Value, String>) {
         let result = result.and_then(|value| {
-            if serde_json::to_vec(&value).map_err(|e| e.to_string())?.len() > (MAX_MESSAGE as usize / 3) {
+            if serde_json::to_vec(&value).map_err(|e| e.to_string())?.len()
+                > (MAX_MESSAGE as usize / 3)
+            {
                 Err("Resultado excede o limite; use consultas mais específicas".into())
-            } else { Ok(value) }
+            } else {
+                Ok(value)
+            }
         });
         let response = match result {
             Ok(value) => json!({"ok": true, "value": value}),
@@ -312,10 +316,18 @@ pub fn serve(endpoint: &Endpoint, input: impl BufRead, mut output: impl Write) -
         let method = request["method"].as_str().unwrap_or("");
         if initialized && method == "tools/call" {
             let name = request["params"]["name"].as_str().unwrap_or("");
-            let args = request["params"].get("arguments").cloned().unwrap_or_else(||json!({}));
+            let args = request["params"]
+                .get("arguments")
+                .cloned()
+                .unwrap_or_else(|| json!({}));
             if let Err(message) = validate_arguments(name, &args, endpoint.writable) {
-                writeln!(output, "{}",json!({"jsonrpc":"2.0","id":id,"error":{"code":-32602,"message":message}}))?;
-                output.flush()?; continue;
+                writeln!(
+                    output,
+                    "{}",
+                    json!({"jsonrpc":"2.0","id":id,"error":{"code":-32602,"message":message}})
+                )?;
+                output.flush()?;
+                continue;
             }
         }
         let result = match method {

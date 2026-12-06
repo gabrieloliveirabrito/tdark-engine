@@ -4,7 +4,11 @@ use crate::{
     resources::{BufferUsage, Draw, PipelineDesc, VertexFormat},
 };
 use ash::vk;
-use std::{collections::BTreeMap, ffi::CString, sync::{Arc, Mutex}};
+use std::{
+    collections::BTreeMap,
+    ffi::CString,
+    sync::{Arc, Mutex},
+};
 
 pub(super) struct Image {
     pub(super) owner: Arc<Inner>,
@@ -38,8 +42,12 @@ pub(crate) struct Target {
 }
 impl Drop for Target {
     fn drop(&mut self) {
-        if let Ok(framebuffer) = self.framebuffer.get_mut() && let Some(handle) = framebuffer.take() {
-            unsafe { self.color.owner.raw.destroy_framebuffer(handle, None); }
+        if let Ok(framebuffer) = self.framebuffer.get_mut()
+            && let Some(handle) = framebuffer.take()
+        {
+            unsafe {
+                self.color.owner.raw.destroy_framebuffer(handle, None);
+            }
         }
     }
 }
@@ -417,19 +425,28 @@ impl Device {
         let views = [target.color.view, target._depth.view];
         // All RHI raster pipelines share compatible RGBA8/D32 attachments.
         // Retain the framebuffer until this target is resized/dropped.
-        let mut cached = target.framebuffer.lock().map_err(|_| Error::Invalid("framebuffer indisponível"))?;
-        let framebuffer = if let Some(handle) = *cached { handle } else { let handle = unsafe {
-            raw.create_framebuffer(
-                &vk::FramebufferCreateInfo::default()
-                    .render_pass(pipeline.pass)
-                    .attachments(&views)
-                    .width(target.width)
-                    .height(target.height)
-                    .layers(1),
-                None,
-            )
-        }
-        .map_err(error)?; *cached = Some(handle); handle };
+        let mut cached = target
+            .framebuffer
+            .lock()
+            .map_err(|_| Error::Invalid("framebuffer indisponível"))?;
+        let framebuffer = if let Some(handle) = *cached {
+            handle
+        } else {
+            let handle = unsafe {
+                raw.create_framebuffer(
+                    &vk::FramebufferCreateInfo::default()
+                        .render_pass(pipeline.pass)
+                        .attachments(&views)
+                        .width(target.width)
+                        .height(target.height)
+                        .layers(1),
+                    None,
+                )
+            }
+            .map_err(error)?;
+            *cached = Some(handle);
+            handle
+        };
         let _submit = self
             .inner
             .submit

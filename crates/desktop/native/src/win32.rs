@@ -3,8 +3,9 @@ use std::{
     path::PathBuf,
     time::{Duration, Instant},
 };
+use tdark_engine::automation::Bridge;
 use tdark_engine::core::{
-    math::{camera, Vec3},
+    math::{Vec3, camera},
     scene::{Primitive, Project, Scene, SceneEntity},
 };
 use tdark_engine::renderer::{
@@ -12,7 +13,6 @@ use tdark_engine::renderer::{
     pbr::{Frame, RasterRenderer},
     scene::RenderScene,
 };
-use tdark_engine::automation::Bridge;
 use windows::{
     Win32::{
         Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM},
@@ -97,8 +97,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         )?
     });
     // Window outlives every Vulkan resource, including error paths.
-    let (device, mut surface) =
-        unsafe { tdark_engine::rhi::Device::vulkan_window(window.0.0 as isize, instance.0 as isize)? };
+    let (device, mut surface) = unsafe {
+        tdark_engine::rhi::Device::vulkan_window(window.0.0 as isize, instance.0 as isize)?
+    };
     let prepared = PreparedScene::upload(&device, &extracted)?;
     let renderer = RasterRenderer::new(&device)?;
     let bridge = if args.iter().any(|a| a == "--mcp") {

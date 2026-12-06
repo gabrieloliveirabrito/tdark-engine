@@ -65,9 +65,21 @@ impl Surface {
             .ok_or_else(|| {
                 Error::Unavailable("swapchain UNORM com espaço sRGB indisponível".into())
             })?;
-        for (format, feature) in [(vk::Format::R8G8B8A8_UNORM, vk::FormatFeatureFlags::BLIT_SRC), (format.format, vk::FormatFeatureFlags::BLIT_DST)] {
-            let properties = unsafe { inner._instance.raw.get_physical_device_format_properties(inner.physical, format) };
-            if !properties.optimal_tiling_features.contains(feature) { return Err(Error::Unavailable("formato sem suporte a blit na GPU".into())); }
+        for (format, feature) in [
+            (vk::Format::R8G8B8A8_UNORM, vk::FormatFeatureFlags::BLIT_SRC),
+            (format.format, vk::FormatFeatureFlags::BLIT_DST),
+        ] {
+            let properties = unsafe {
+                inner
+                    ._instance
+                    .raw
+                    .get_physical_device_format_properties(inner.physical, format)
+            };
+            if !properties.optimal_tiling_features.contains(feature) {
+                return Err(Error::Unavailable(
+                    "formato sem suporte a blit na GPU".into(),
+                ));
+            }
         }
         let extent = if caps.current_extent.width != u32::MAX {
             caps.current_extent
@@ -78,7 +90,9 @@ impl Surface {
                     .clamp(caps.min_image_extent.height, caps.max_image_extent.height),
             }
         };
-        if extent.width == 0 || extent.height == 0 { return Ok(false); }
+        if extent.width == 0 || extent.height == 0 {
+            return Ok(false);
+        }
         let count = (caps.min_image_count + 1).min(if caps.max_image_count == 0 {
             u32::MAX
         } else {
@@ -143,7 +157,9 @@ impl Surface {
         }
         if self.dirty || size != self.size {
             self.device.wait_idle()?;
-            if !self.recreate(size)? { return Ok(false); }
+            if !self.recreate(size)? {
+                return Ok(false);
+            }
         }
         let device = self.device.clone();
         let _submit = device
