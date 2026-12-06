@@ -208,11 +208,13 @@ arbitrário. Para verificar uma sessão sem imagens nem edições:
 python scripts/mcp_smoke.py --project examples/tdark-sandbox
 ```
 
-`tdark-native` é um host separado, dentro de `crates/desktop/native`, sem Bevy
-ou wgpu. Ele apresenta o raster Vulkan/Ash em uma janela Win32 com swapchain,
-profundidade e controles de câmera por setas/roda do mouse. Sem `--scene`, abre
-uma cena de validação identificada como tal; `--scene <json>` carrega somente
-conteúdo já suportado pelo renderer nativo e rejeita os demais recursos.
+`tdark-native` é o primeiro host do editor nativo, dentro de
+`crates/desktop/native`, sem Bevy ou wgpu. Ele apresenta o raster Vulkan/Ash em
+uma janela Win32 com viewport, hierarquia, inspector e console/status nativos,
+além de controles de câmera por setas/roda do mouse. Os painéis são somente
+leitura neste marco. Sem `--scene`, abre uma cena de validação identificada como
+tal; `--scene <json>` carrega somente conteúdo já suportado pelo renderer nativo
+e rejeita os demais recursos.
 
 ```powershell
 cargo build -p tdark-native --locked

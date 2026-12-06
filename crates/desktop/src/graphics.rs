@@ -122,9 +122,18 @@ fn collect_pipeline_health(
 pub struct AppliedGraphics(Option<GraphicsSettings>);
 #[derive(Resource, Default)]
 pub struct TemporalHistory {
-    camera: Option<(Vec3, Quat, UVec2)>,
+    viewport: Option<UVec2>,
     settings: Option<GraphicsSettings>,
     pub resets: u64,
+}
+fn temporal_reset_required(
+    previous_viewport: Option<UVec2>,
+    previous_settings: Option<&GraphicsSettings>,
+    viewport: UVec2,
+    settings: &GraphicsSettings,
+) -> bool {
+    previous_viewport.is_some_and(|previous| viewport != previous)
+        || previous_settings.is_some_and(|previous| previous != settings)
 }
 #[derive(Component)]
 pub struct RasterShadows(bool);
@@ -754,33 +763,31 @@ pub fn track_temporal_history(
     mut camera: Query<
         (
             &Camera,
-            &GlobalTransform,
             Option<&mut SolariLighting>,
             Option<&mut Pathtracer>,
         ),
         With<SceneCamera>,
     >,
 ) {
-    let Some((camera, transform, mut solari, mut pathtracer)) =
-        camera.iter_mut().find(|(camera, _, _, _)| camera.is_active)
+    let Some((camera, mut solari, mut pathtracer)) =
+        camera.iter_mut().find(|(camera, _, _)| camera.is_active)
     else {
         return;
     };
     let Some(viewport) = camera.physical_viewport_size() else {
         return;
     };
-    let (_, rotation, position) = transform.to_scale_rotation_translation();
     let config = state.settings.current.graphics.clone();
-    let cut = history.camera.as_ref().is_some_and(
-        |(previous_position, previous_rotation, previous_viewport)| {
-            position.distance(*previous_position) > 0.35
-                || rotation.angle_between(*previous_rotation) > 12_f32.to_radians()
-                || viewport != *previous_viewport
-        },
-    ) || history
-        .settings
-        .as_ref()
-        .is_some_and(|previous| previous != &config);
+    // Solari consumes motion vectors for ordinary camera motion. Resetting on
+    // every orbit/pan discards the reservoir each frame and appears as noise
+    // while dragging. Only a viewport change or a renderer setting change is
+    // a cut here; explicit settings application already resets the component.
+    let cut = temporal_reset_required(
+        history.viewport,
+        history.settings.as_ref(),
+        viewport,
+        &config,
+    );
     if cut {
         if let Some(ref mut lighting) = solari {
             lighting.reset = true;
@@ -791,6 +798,42 @@ pub fn track_temporal_history(
         history.resets = history.resets.saturating_add(1);
         status.temporal_history_resets = history.resets;
     }
-    history.camera = Some((position, rotation, viewport));
+    status.temporal_history_resets = history.resets;
+    history.viewport = Some(viewport);
     history.settings = Some(config);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ordinary_camera_motion_does_not_reset_temporal_history() {
+        let settings = GraphicsSettings::default();
+        assert!(!temporal_reset_required(
+            Some(UVec2::new(1280, 720)),
+            Some(&settings),
+            UVec2::new(1280, 720),
+            &settings,
+        ));
+    }
+
+    #[test]
+    fn viewport_or_settings_change_resets_temporal_history() {
+        let settings = GraphicsSettings::default();
+        let mut changed = settings.clone();
+        changed.exposure_ev100 += 1.;
+        assert!(temporal_reset_required(
+            Some(UVec2::new(1280, 720)),
+            Some(&settings),
+            UVec2::new(1920, 1080),
+            &settings,
+        ));
+        assert!(temporal_reset_required(
+            Some(UVec2::new(1280, 720)),
+            Some(&settings),
+            UVec2::new(1280, 720),
+            &changed,
+        ));
+    }
 }

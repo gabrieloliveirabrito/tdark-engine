@@ -30,17 +30,58 @@ impl Drop for Window {
         }
     }
 }
+struct NativeUi {
+    hierarchy: HWND,
+    inspector: HWND,
+    status: HWND,
+}
+unsafe fn layout_ui(ui: &NativeUi, width: i32, height: i32) {
+    let width = width.max(1);
+    let height = height.max(1);
+    let left = 280.min(width / 3);
+    let right = 320.min(width / 3);
+    let status_height = 32.min(height / 3);
+    let panel_height = (height - status_height).max(1);
+    let viewport_width = (width - left - right).max(1);
+    unsafe {
+        let _ = MoveWindow(ui.hierarchy, 0, 0, left, panel_height, true);
+        let _ = MoveWindow(
+            ui.inspector,
+            left + viewport_width,
+            0,
+            right,
+            panel_height,
+            true,
+        );
+        let _ = MoveWindow(ui.status, 0, panel_height, width, status_height, true);
+    }
+}
 unsafe extern "system" fn procedure(
     hwnd: HWND,
     message: u32,
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    if message == WM_SIZE {
+        let ui = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *const NativeUi;
+        if !ui.is_null() {
+            let width = (lparam.0 as u32 & 0xffff) as i32;
+            let height = ((lparam.0 as u32 >> 16) & 0xffff) as i32;
+            unsafe { layout_ui(&*ui, width, height) };
+        }
+    }
     if message == WM_CLOSE {
         unsafe {
             PostQuitMessage(0);
         }
         return LRESULT(0);
+    }
+    if message == WM_NCDESTROY {
+        let ui = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut NativeUi;
+        if !ui.is_null() {
+            unsafe { SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0) };
+            drop(unsafe { Box::from_raw(ui) });
+        }
     }
     unsafe { DefWindowProcW(hwnd, message, wparam, lparam) }
 }
@@ -85,7 +126,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             WINDOW_EX_STYLE::default(),
             class.lpszClassName,
             w!("TDark · Vulkan nativo · inicializando"),
-            WS_OVERLAPPEDWINDOW,
+            WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
             1280,
@@ -96,6 +137,33 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             None,
         )?
     });
+    let create_panel = |title: PCWSTR| -> Result<HWND, Box<dyn std::error::Error>> {
+        Ok(unsafe {
+            CreateWindowExW(
+                WS_EX_CLIENTEDGE,
+                w!("STATIC"),
+                title,
+                WS_CHILD | WS_VISIBLE | WS_BORDER,
+                0,
+                0,
+                1,
+                1,
+                Some(window.0),
+                None,
+                Some(instance),
+                None,
+            )?
+        })
+    };
+    let ui = Box::into_raw(Box::new(NativeUi {
+        hierarchy: create_panel(w!("HIERARQUIA\r\ncarregando..."))?,
+        inspector: create_panel(w!("INSPECTOR\r\nNenhuma entidade selecionada"))?,
+        status: create_panel(w!("CONSOLE / STATUS\r\nInicializando Vulkan..."))?,
+    }));
+    unsafe {
+        SetWindowLongPtrW(window.0, GWLP_USERDATA, ui as isize);
+        layout_ui(&*ui, 1280, 800);
+    }
     // Window outlives every Vulkan resource, including error paths.
     let (device, mut surface) = unsafe {
         tdark_engine::rhi::Device::vulkan_window(window.0.0 as isize, instance.0 as isize)?
@@ -219,6 +287,38 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if title_update.elapsed() > Duration::from_millis(500) {
             let ms = intervals.iter().sum::<f64>() / intervals.len() as f64;
+            let hierarchy = format!(
+                "HIERARQUIA\r\n{}\r\n{}",
+                scene.name,
+                scene
+                    .entities
+                    .iter()
+                    .take(28)
+                    .map(|entity| format!("{}  {}", entity.id, entity.name))
+                    .collect::<Vec<_>>()
+                    .join("\r\n")
+            );
+            let inspector = format!(
+                "INSPECTOR\r\nCena: {}\r\nEntidades: {}\r\n\r\nRenderer\r\nVulkan/Ash\r\nBevy: nao\r\n\r\nEdicao autoral: somente leitura",
+                scene.name,
+                scene.entities.len()
+            );
+            let status = format!(
+                "CONSOLE / STATUS\r\nGPU: {}\r\nFrame: {:.1} ms ({:.1} FPS)\r\nApresentados: {}  Recriacoes: {}",
+                device.adapter().name,
+                ms,
+                1000. / ms.max(0.01),
+                surface.presented(),
+                surface.recreations()
+            );
+            let hierarchy = utf16(&hierarchy);
+            let inspector = utf16(&inspector);
+            let status = utf16(&status);
+            unsafe {
+                let _ = SetWindowTextW((*ui).hierarchy, PCWSTR(hierarchy.as_ptr()));
+                let _ = SetWindowTextW((*ui).inspector, PCWSTR(inspector.as_ptr()));
+                let _ = SetWindowTextW((*ui).status, PCWSTR(status.as_ptr()));
+            }
             let title = utf16(&format!(
                 "TDark · Vulkan/Ash nativo · {} · {:.1} FPS · {} · setas/roda: câmera · experimental",
                 scene.name,
@@ -234,7 +334,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(report) = report {
         tdark_engine::core::io::atomic_write(
             &report,
-            &json!({"renderer":"Vulkan/Ash","bevy":false,"presented":surface.presented(),"swapchain_recreations":surface.recreations(),"target_rebuilds":target_rebuilds,"geometry_uploads":1,"pipeline_builds":1,"last_frame_interval_ms":last_ms,"gpu":device.adapter().name,"draws":prepared.draws.len(),"gpu_bytes":device.memory_stats().allocated_bytes}),
+            &json!({"renderer":"Vulkan/Ash","editor":true,"bevy":false,"presented":surface.presented(),"swapchain_recreations":surface.recreations(),"target_rebuilds":target_rebuilds,"geometry_uploads":1,"pipeline_builds":1,"last_frame_interval_ms":last_ms,"gpu":device.adapter().name,"draws":prepared.draws.len(),"gpu_bytes":device.memory_stats().allocated_bytes}),
         )?;
     }
     drop(bridge);

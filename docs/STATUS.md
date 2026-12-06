@@ -1,5 +1,23 @@
 # Cobertura do plano
 
+## Host nativo do editor e histórico RT — 6 de dezembro de 2026
+
+- O `tdark-native` agora abre um shell de editor Win32 sem Bevy: viewport Vulkan/Ash,
+  hierarquia, inspector e console/status nativos. Os painéis são somente leitura
+  neste marco; edição autoral, docking completo, assets e animação continuam
+  pendentes. A execução local de 5 s apresentou 694 quadros na RTX 4050, sem
+  recriação inesperada além da criação inicial do swapchain.
+- O histórico temporal do RT deixou de ser invalidado por movimento comum da
+  câmera. Solari usa vetores de movimento e reprojeção durante órbita/pan; o
+  reset fica restrito a resize e mudança de configuração. Dois testes cobrem
+  movimento normal e reset por viewport/configuração.
+- `AGENTS.md` e `SPECS/` não apresentam alteração local nesta branch; a revisão
+  observada segue no commit `fefd187`. As modificações pendentes em `.cursor/rules`
+  foram preservadas fora do lote.
+- Limitação: não foi feita captura visual. O host nativo foi validado por build,
+  execução e relatório; a ausência de chiado precisa de validação visual/manual
+  com RT ativo e arraste real da câmera.
+
 ## MCP integrado, fronteira engine/editor e diagnóstico RT/PT — 5 de dezembro de 2026
 
 - `AGENTS.md` não tem alteração local (`git diff -- AGENTS.md` vazio). A revisão
