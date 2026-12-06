@@ -88,3 +88,7 @@ Este resumo complementa o plano original; os requisitos detalhados e o aceite pe
   FC5 para vegetação e CryEngine para editor, com mapas delimitados. Esses alvos
   não estão concluídos pelo primeiro lote. Economizar contexto, builds e quota;
   não gerar novas capturas de tela.
+- Retomar os marcos interrompidos: investigar reconstruções restantes e levar
+  o renderer nativo à apresentação em janela. Disponibilizar MCP local no editor
+  e no runtime para consultas direcionadas de estado, console e desempenho;
+  evitar depender de capturas ou transferir cenas/assets inteiros a cada pedido.

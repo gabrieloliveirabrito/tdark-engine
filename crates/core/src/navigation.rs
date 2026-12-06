@@ -34,7 +34,9 @@ impl NavigationSettings {
         let mut out = Self::default();
         let mut found = false;
         for e in &scene.entities {
-            if !e.enabled || e.navigation.is_none() || e.living.is_none() {
+            // Agent capabilities are authoring data. Death, pooling and respawn
+            // must not shrink/grow the global clearance and rebake every tile.
+            if e.navigation.is_none() || e.living.is_none() {
                 continue;
             }
             let (scale, _, _) = scene.world_matrix(e.id).to_scale_rotation_translation();

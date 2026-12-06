@@ -11,6 +11,7 @@ mod game_module;
 mod graphics;
 mod headless;
 pub mod importer;
+mod mcp;
 mod model_health;
 mod native_panels;
 mod preview;
@@ -219,6 +220,7 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         .init_resource::<view::RenderCache>()
         .init_resource::<graphics::GraphicsStatus>()
         .init_resource::<graphics::AppliedGraphics>()
+        .init_resource::<graphics::TemporalHistory>()
         .init_resource::<render_probe::ReflectionProbe>()
         .init_resource::<render_probe::EditorReview>()
         .init_resource::<render_probe::FpsReview>()
@@ -269,6 +271,10 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
             )
                 .chain(),
         );
+    app.add_systems(
+        Update,
+        graphics::track_temporal_history.after(graphics::apply),
+    );
     app.add_systems(Update, projects::report_asset_errors);
     app.add_systems(
         PostUpdate,
@@ -281,6 +287,7 @@ fn run_with_game(runtime: bool, game: tdark_core::game::GameFactory) {
         skinning::update.after(bevy::transform::TransformSystems::Propagate),
     );
     graphics::configure_diagnostics(&mut app);
+    mcp::install(&mut app);
     diagnostics::install(&mut app);
     selection::install(&mut app);
     if !runtime {

@@ -64,6 +64,26 @@ impl RasterRenderer {
         scene: &PreparedScene,
         frame: &Frame,
     ) -> Result<Vec<u8>> {
+        self.render_inner(device, target, scene, frame, true)
+    }
+    pub fn draw(
+        &self,
+        device: &Device,
+        target: &RenderTarget,
+        scene: &PreparedScene,
+        frame: &Frame,
+    ) -> Result<()> {
+        self.render_inner(device, target, scene, frame, false)
+            .map(|_| ())
+    }
+    fn render_inner(
+        &self,
+        device: &Device,
+        target: &RenderTarget,
+        scene: &PreparedScene,
+        frame: &Frame,
+        read_pixels: bool,
+    ) -> Result<Vec<u8>> {
         if !frame.view_projection.is_finite()
             || !frame.camera.is_finite()
             || !frame.light_direction.is_finite()
@@ -115,6 +135,11 @@ impl RasterRenderer {
                 constants,
             })
             .collect::<Vec<_>>();
-        Ok(device.render(target, &self.pipeline, &draws, [0.02, 0.03, 0.05, 1.])?)
+        if read_pixels {
+            Ok(device.render(target, &self.pipeline, &draws, [0.02, 0.03, 0.05, 1.])?)
+        } else {
+            device.draw(target, &self.pipeline, &draws, [0.02, 0.03, 0.05, 1.])?;
+            Ok(Vec::new())
+        }
     }
 }

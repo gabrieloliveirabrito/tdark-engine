@@ -96,6 +96,7 @@ fn assert_activation(sim: &Simulation, collider: EntityId, enabled: bool) {
 fn shots_disable_soldier_physics_and_respawns_reuse_all_handles() {
     let (mut sim, soldier, collider) = soldier_simulation(false);
     let resources = resource_handles(&sim);
+    let navigation_revision = sim.nav.revision;
     let center = sim.scene.world_position(collider);
     let mut input = InputFrame {
         look_direction: -Vec3::Z,
@@ -156,6 +157,7 @@ fn shots_disable_soldier_physics_and_respawns_reuse_all_handles() {
             }
         }
         assert!(respawned, "The soldier must respawn after its countdown");
+        assert_eq!(sim.nav.revision, navigation_revision, "Death and respawn must not rebake static navigation");
     }
 }
 
@@ -163,6 +165,7 @@ fn shots_disable_soldier_physics_and_respawns_reuse_all_handles() {
 fn initially_dead_soldier_starts_without_active_physics_and_reuses_handles_on_respawn() {
     let (mut sim, soldier, collider) = soldier_simulation(true);
     let resources = resource_handles(&sim);
+    let navigation_revision = sim.nav.revision;
     assert_activation(&sim, collider, false);
     for _ in 0..5 {
         sim.tick(&InputFrame::default());
@@ -170,4 +173,5 @@ fn initially_dead_soldier_starts_without_active_physics_and_reuses_handles_on_re
     assert!(sim.scene.entity(soldier).unwrap().enabled);
     assert_activation(&sim, collider, true);
     assert_eq!(resource_handles(&sim), resources);
+    assert_eq!(sim.nav.revision, navigation_revision);
 }

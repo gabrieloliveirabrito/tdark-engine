@@ -5,17 +5,23 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
+[features]
+default = ["network"]
+network = ["dep:tdark-core", "dep:glam", "dep:thiserror", "dep:tokio", "dep:tokio-util", "dep:reqwest", "dep:tokio-tungstenite", "dep:quinn", "dep:rcgen", "dep:rustls", "dep:futures-util"]
+automation = ["dep:getrandom"]
+
 [dependencies]
-tdark-core.workspace = true
-glam.workspace = true
+tdark-core = { workspace = true, optional = true }
+glam = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
-thiserror.workspace = true
-tokio = { version = "1", features = ["full"] }
-tokio-util = "0.7"
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
-tokio-tungstenite = { version = "0.28", features = ["rustls-tls-webpki-roots"] }
-quinn = "0.11"
-rcgen = "0.14"
-rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
-futures-util = "0.3"
+thiserror = { workspace = true, optional = true }
+tokio = { version = "1", features = ["full"], optional = true }
+tokio-util = { version = "0.7", optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"], optional = true }
+tokio-tungstenite = { version = "0.28", features = ["rustls-tls-webpki-roots"], optional = true }
+quinn = { version = "0.11", optional = true }
+rcgen = { version = "0.14", optional = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"], optional = true }
+futures-util = { version = "0.3", optional = true }
+getrandom = { version = "0.3", optional = true }

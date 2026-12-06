@@ -19,6 +19,7 @@ path = "src/runtime_main.rs"
 
 [dependencies]
 tdark-core.workspace = true
+tdark-services = { path = "../services", default-features = false, features = ["automation"] }
 serde.workspace = true
 serde_json.workspace = true
 bevy = { version = "=0.20.1", default-features = false, features = [

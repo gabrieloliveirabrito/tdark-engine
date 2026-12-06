@@ -4,11 +4,11 @@ use crate::{
     resources::{BufferUsage, Draw, PipelineDesc, VertexFormat},
 };
 use ash::vk;
-use std::{collections::BTreeMap, ffi::CString, sync::Arc};
+use std::{collections::BTreeMap, ffi::CString, sync::{Arc, Mutex}};
 
-struct Image {
-    owner: Arc<Inner>,
-    handle: vk::Image,
+pub(super) struct Image {
+    pub(super) owner: Arc<Inner>,
+    pub(super) handle: vk::Image,
     memory: vk::DeviceMemory,
     view: vk::ImageView,
     allocated: u64,
@@ -30,10 +30,18 @@ impl Drop for Image {
     }
 }
 pub(crate) struct Target {
-    color: Image,
+    pub(super) color: Image,
     _depth: Image,
-    width: u32,
-    height: u32,
+    pub(super) width: u32,
+    pub(super) height: u32,
+    framebuffer: Mutex<Option<vk::Framebuffer>>,
+}
+impl Drop for Target {
+    fn drop(&mut self) {
+        if let Ok(framebuffer) = self.framebuffer.get_mut() && let Some(handle) = framebuffer.take() {
+            unsafe { self.color.owner.raw.destroy_framebuffer(handle, None); }
+        }
+    }
 }
 pub(crate) struct Pipeline {
     owner: Arc<Inner>,
@@ -150,6 +158,7 @@ impl Device {
             _depth: depth,
             width,
             height,
+            framebuffer: Mutex::new(None),
         })
     }
     pub fn create_pipeline(&self, desc: &PipelineDesc<'_>) -> Result<Pipeline> {
@@ -370,6 +379,7 @@ impl Device {
         pipeline: &Pipeline,
         draws: &[Draw<'_>],
         clear: [f32; 4],
+        read_pixels: bool,
     ) -> Result<Vec<u8>> {
         if !Arc::ptr_eq(&self.inner, &target.color.owner)
             || !Arc::ptr_eq(&self.inner, &pipeline.owner)
@@ -394,14 +404,21 @@ impl Device {
                 buffers.insert(Arc::as_ptr(&buffer.0) as usize, buffer);
             }
         }
-        let readback = self.create_buffer(
-            u64::from(target.width) * u64::from(target.height) * 4,
-            BufferUsage::TRANSFER,
-            Memory::Readback,
-        )?;
+        let readback = if read_pixels {
+            Some(self.create_buffer(
+                u64::from(target.width) * u64::from(target.height) * 4,
+                BufferUsage::TRANSFER,
+                Memory::Readback,
+            )?)
+        } else {
+            None
+        };
         let raw = &self.inner.raw;
         let views = [target.color.view, target._depth.view];
-        let framebuffer = unsafe {
+        // All RHI raster pipelines share compatible RGBA8/D32 attachments.
+        // Retain the framebuffer until this target is resized/dropped.
+        let mut cached = target.framebuffer.lock().map_err(|_| Error::Invalid("framebuffer indisponível"))?;
+        let framebuffer = if let Some(handle) = *cached { handle } else { let handle = unsafe {
             raw.create_framebuffer(
                 &vk::FramebufferCreateInfo::default()
                     .render_pass(pipeline.pass)
@@ -412,16 +429,7 @@ impl Device {
                 None,
             )
         }
-        .map_err(error)?;
-        struct Framebuffer<'a>(&'a ash::Device, vk::Framebuffer);
-        impl Drop for Framebuffer<'_> {
-            fn drop(&mut self) {
-                unsafe {
-                    self.0.destroy_framebuffer(self.1, None);
-                }
-            }
-        }
-        let framebuffer = Framebuffer(raw, framebuffer);
+        .map_err(error)?; *cached = Some(handle); handle };
         let _submit = self
             .inner
             .submit
@@ -460,7 +468,7 @@ impl Device {
                 command,
                 &vk::RenderPassBeginInfo::default()
                     .render_pass(pipeline.pass)
-                    .framebuffer(framebuffer.1)
+                    .framebuffer(framebuffer)
                     .render_area(area)
                     .clear_values(&clear),
                 vk::SubpassContents::INLINE,
@@ -499,42 +507,50 @@ impl Device {
                 raw.cmd_draw_indexed(command, draw.index_count, 1, 0, 0, 0);
             }
             raw.cmd_end_render_pass(command);
-            let region = vk::BufferImageCopy::default()
-                .image_subresource(
-                    vk::ImageSubresourceLayers::default()
-                        .aspect_mask(vk::ImageAspectFlags::COLOR)
-                        .layer_count(1),
-                )
-                .image_extent(vk::Extent3D {
-                    width: target.width,
-                    height: target.height,
-                    depth: 1,
-                });
-            raw.cmd_copy_image_to_buffer(
-                command,
-                target.color.handle,
-                vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
-                readback.0.handle,
-                &[region],
-            );
-            let barrier = vk::MemoryBarrier::default()
-                .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
-                .dst_access_mask(vk::AccessFlags::HOST_READ);
-            raw.cmd_pipeline_barrier(
-                command,
-                vk::PipelineStageFlags::TRANSFER,
-                vk::PipelineStageFlags::HOST,
-                vk::DependencyFlags::empty(),
-                &[barrier],
-                &[],
-                &[],
-            );
+            if let Some(readback) = &readback {
+                let region = vk::BufferImageCopy::default()
+                    .image_subresource(
+                        vk::ImageSubresourceLayers::default()
+                            .aspect_mask(vk::ImageAspectFlags::COLOR)
+                            .layer_count(1),
+                    )
+                    .image_extent(vk::Extent3D {
+                        width: target.width,
+                        height: target.height,
+                        depth: 1,
+                    });
+                raw.cmd_copy_image_to_buffer(
+                    command,
+                    target.color.handle,
+                    vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
+                    readback.0.handle,
+                    &[region],
+                );
+                let barrier = vk::MemoryBarrier::default()
+                    .src_access_mask(vk::AccessFlags::TRANSFER_WRITE)
+                    .dst_access_mask(vk::AccessFlags::HOST_READ);
+                raw.cmd_pipeline_barrier(
+                    command,
+                    vk::PipelineStageFlags::TRANSFER,
+                    vk::PipelineStageFlags::HOST,
+                    vk::DependencyFlags::empty(),
+                    &[barrier],
+                    &[],
+                    &[],
+                );
+            }
             Ok(())
         });
         result?;
-        readback.read()
+        match readback {
+            Some(buffer) => buffer.read(),
+            None => Ok(Vec::new()),
+        }
     }
-    fn execute_locked(&self, record: impl FnOnce(vk::CommandBuffer) -> Result<()>) -> Result<()> {
+    pub(super) fn execute_locked(
+        &self,
+        record: impl FnOnce(vk::CommandBuffer) -> Result<()>,
+    ) -> Result<()> {
         let raw = &self.inner.raw;
         let commands = unsafe {
             raw.allocate_command_buffers(

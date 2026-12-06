@@ -172,3 +172,57 @@ O setup armazena somente em `target/native-tools` a distribuição oficial do
 [DXC](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.10.2611),
 fixada por versão e SHA-256. Outros hosts podem fornecer o DXC com suporte a
 SPIR-V por `DXC_PATH`; o compilador não é dependência do jogo exportado.
+
+## MCP local e apresentação nativa
+
+O editor e o runtime podem expor consultas locais com `--mcp`. Isso é opt-in:
+não abre porta na rede nem captura a tela. O próprio processo do editor mantém o
+servidor e usa o transporte [stdio do MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+por `--mcp-stdio`; o descritor temporário fica em
+`.tdark/mcp/<pid>.json`; não compartilhe esse arquivo. Fechar a sessão remove-o.
+
+```powershell
+cargo build -p tdark-desktop --bin tdark-editor --locked
+.\target\debug\tdark-editor.exe --project examples/tdark-sandbox --mcp
+```
+
+No cliente MCP, configure o próprio executável `target/debug/tdark-editor.exe`
+com `--project <caminho absoluto do projeto> --mcp --mcp-stdio`. O processo
+permanece como editor gráfico e o protocolo usa somente stdin/stdout; a
+integração não registra automaticamente o servidor em clientes externos.
+
+As ferramentas são `engine_status`, `scene_entities`, `scene_entity` e
+`console_tail`. A hierarquia retorna até 100 itens por consulta, 40 por padrão;
+use `offset` e `limit`. Geometria e texturas não são incluídas. Consultas não
+acionam compilação, captura, atualização dos assets ou salvamento da cena.
+As respostas têm limite de tamanho e erros reais; não garantem economia fixa
+de tokens, mas permitem consultar somente o estado necessário.
+
+No editor, `--mcp --mcp-write` habilita também `play_control` e `scene_transform`.
+Transforms usam posição/escala em metros e rotação em graus; a edição participa
+do histórico autoral e não salva arquivos. Play mantém o estado temporário.
+Runtime e host nativo oferecem somente leitura. O protocolo não executa código
+arbitrário. Para verificar uma sessão sem imagens nem edições:
+
+```powershell
+python scripts/mcp_smoke.py --project examples/tdark-sandbox
+```
+
+`tdark-native` é um host separado, dentro de `crates/desktop/native`, sem Bevy
+ou wgpu. Ele apresenta o raster Vulkan/Ash em uma janela Win32 com swapchain,
+profundidade e controles de câmera por setas/roda do mouse. Sem `--scene`, abre
+uma cena de validação identificada como tal; `--scene <json>` carrega somente
+conteúdo já suportado pelo renderer nativo e rejeita os demais recursos.
+
+```powershell
+cargo build -p tdark-native --locked
+.\target\debug\tdark-native.exe --project examples/tdark-sandbox --mcp
+```
+
+Geometria e pipeline são preparados na abertura; mover a câmera não os recria.
+Resize recria a swapchain e o alvo; minimizar suspende o desenho. A transferência
+para a swapchain ocorre na GPU, sem readback da imagem. O caminho ainda usa
+sincronização de um quadro por vez. Este marco de apresentação não substitui o
+editor completo: Inspector, docking, modelos importados, animação, materiais
+texturizados e demais recursos listados acima continuam em migração. O editor
+habitual permanece Bevy até haver paridade funcional.

@@ -39,7 +39,25 @@ impl Device {
         draws: &[Draw<'_>],
         clear: [f32; 4],
     ) -> Result<Vec<u8>> {
-        self.0.render(&target.0, &pipeline.0, draws, clear)
+        self.0.render(&target.0, &pipeline.0, draws, clear, true)
+    }
+    pub fn draw(
+        &self,
+        target: &RenderTarget,
+        pipeline: &RasterPipeline,
+        draws: &[Draw<'_>],
+        clear: [f32; 4],
+    ) -> Result<()> {
+        self.0
+            .render(&target.0, &pipeline.0, draws, clear, false)
+            .map(|_| ())
+    }
+    /// # Safety
+    /// Win32 handles must remain valid until both the device and surface are dropped.
+    #[cfg(windows)]
+    pub unsafe fn vulkan_window(hwnd: isize, hinstance: isize) -> Result<(Self, Surface)> {
+        let (device, surface) = unsafe { vulkan::Device::for_window(hwnd, hinstance) }?;
+        Ok((Self(device), Surface(surface)))
     }
     pub fn vulkan() -> Result<Self> {
         vulkan::Device::new().map(Self)
@@ -69,5 +87,19 @@ impl Device {
         let readback = self.create_buffer(source.len(), BufferUsage::TRANSFER, Memory::Readback)?;
         self.copy(source, &readback, source.len())?;
         readback.read()
+    }
+}
+#[cfg(windows)]
+pub struct Surface(vulkan::Surface);
+#[cfg(windows)]
+impl Surface {
+    pub fn present(&mut self, target: &RenderTarget, width: u32, height: u32) -> Result<bool> {
+        self.0.present(&target.0, [width, height])
+    }
+    pub fn presented(&self) -> u64 {
+        self.0.presented
+    }
+    pub fn recreations(&self) -> u64 {
+        self.0.recreations
     }
 }

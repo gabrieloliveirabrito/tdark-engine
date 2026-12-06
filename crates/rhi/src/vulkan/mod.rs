@@ -11,7 +11,11 @@ use std::{
     },
 };
 mod raster;
+#[cfg(windows)]
+mod surface;
 pub(crate) use raster::{Pipeline, Target};
+#[cfg(windows)]
+pub(crate) use surface::Surface;
 
 fn error(error: vk::Result) -> Error {
     Error::Vulkan(format!("{error:?}"))
@@ -27,10 +31,15 @@ pub struct AdapterInfo {
 struct Instance {
     _entry: Entry,
     raw: ash::Instance,
+    surface: vk::SurfaceKHR,
 }
 impl Drop for Instance {
     fn drop(&mut self) {
         unsafe {
+            if self.surface != vk::SurfaceKHR::null() {
+                ash::khr::surface::Instance::new(&self._entry, &self.raw)
+                    .destroy_surface(self.surface, None);
+            }
             self.raw.destroy_instance(None);
         }
     }
@@ -44,6 +53,7 @@ struct Inner {
     submit: Mutex<()>,
     buffers: AtomicU64,
     bytes: AtomicU64,
+    physical: vk::PhysicalDevice,
 }
 impl Drop for Inner {
     fn drop(&mut self) {
@@ -69,20 +79,57 @@ impl Device {
         unsafe { self.inner.raw.device_wait_idle() }.map_err(error)
     }
     pub fn new() -> Result<Self> {
+        Self::new_inner(None)
+    }
+    #[cfg(windows)]
+    pub unsafe fn for_window(hwnd: isize, hinstance: isize) -> Result<(Self, Surface)> {
+        let device = Self::new_inner(Some((hwnd, hinstance)))?;
+        let surface = Surface::new(device.clone())?;
+        Ok((device, surface))
+    }
+    fn new_inner(window: Option<(isize, isize)>) -> Result<Self> {
         let entry = unsafe { Entry::load() }.map_err(|e| Error::Unavailable(e.to_string()))?;
         let name = CString::new("TDark native RHI").unwrap();
         let application = vk::ApplicationInfo::default()
             .application_name(&name)
             .engine_name(&name)
             .api_version(vk::API_VERSION_1_2);
+        let mut extensions = Vec::new();
+        if window.is_some() {
+            extensions.push(ash::khr::surface::NAME.as_ptr());
+            #[cfg(windows)]
+            extensions.push(ash::khr::win32_surface::NAME.as_ptr());
+        }
         let raw = unsafe {
             entry.create_instance(
-                &vk::InstanceCreateInfo::default().application_info(&application),
+                &vk::InstanceCreateInfo::default()
+                    .application_info(&application)
+                    .enabled_extension_names(&extensions),
                 None,
             )
         }
         .map_err(error)?;
-        let instance = Instance { _entry: entry, raw };
+        let mut instance = Instance {
+            _entry: entry,
+            raw,
+            surface: vk::SurfaceKHR::null(),
+        };
+        #[cfg(windows)]
+        if let Some((hwnd, hinstance)) = window {
+            if hwnd == 0 || hinstance == 0 {
+                return Err(Error::Invalid("janela Win32 inválida"));
+            }
+            instance.surface = unsafe {
+                ash::khr::win32_surface::Instance::new(&instance._entry, &instance.raw)
+                    .create_win32_surface(
+                        &vk::Win32SurfaceCreateInfoKHR::default()
+                            .hwnd(hwnd)
+                            .hinstance(hinstance),
+                        None,
+                    )
+            }
+            .map_err(error)?;
+        }
         let devices = unsafe { instance.raw.enumerate_physical_devices() }.map_err(error)?;
         let mut candidates = vec![];
         for physical in devices {
@@ -95,11 +142,21 @@ impl Device {
                     .raw
                     .get_physical_device_queue_family_properties(physical)
             };
-            if let Some((family, _)) = queues.iter().enumerate().find(|(_, queue)| {
+            if let Some((family, _)) = queues.iter().enumerate().find(|(family, queue)| {
                 queue.queue_count > 0
                     && queue
                         .queue_flags
                         .contains(vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE)
+                    && (instance.surface == vk::SurfaceKHR::null()
+                        || unsafe {
+                            ash::khr::surface::Instance::new(&instance._entry, &instance.raw)
+                                .get_physical_device_surface_support(
+                                    physical,
+                                    *family as u32,
+                                    instance.surface,
+                                )
+                                .unwrap_or(false)
+                        })
             }) {
                 let score = match properties.device_type {
                     vk::PhysicalDeviceType::DISCRETE_GPU => 3,
@@ -120,9 +177,16 @@ impl Device {
             .queue_family_index(family)
             .queue_priorities(&priority)];
         let raw = unsafe {
+            let extensions = if window.is_some() {
+                vec![ash::khr::swapchain::NAME.as_ptr()]
+            } else {
+                vec![]
+            };
             instance.raw.create_device(
                 physical,
-                &vk::DeviceCreateInfo::default().queue_create_infos(&queues),
+                &vk::DeviceCreateInfo::default()
+                    .queue_create_infos(&queues)
+                    .enabled_extension_names(&extensions),
                 None,
             )
         }
@@ -165,6 +229,7 @@ impl Device {
                 submit: Mutex::new(()),
                 buffers: AtomicU64::new(0),
                 bytes: AtomicU64::new(0),
+                physical,
             }),
             info,
         })

@@ -1,5 +1,34 @@
 # Cobertura do plano
 
+## MCP integrado, fronteira engine/editor e diagnóstico RT/PT — 5 de dezembro de 2026
+
+- `AGENTS.md` não tem alteração local (`git diff -- AGENTS.md` vazio). A revisão
+  de instruções presente no HEAD é `fefd187`; as alterações em `.cursor/rules`
+  permanecem separadas e não foram incluídas neste lote.
+- O MCP agora é hospedado pelo próprio editor: `tdark-editor.exe --project
+  <projeto> --mcp --mcp-stdio`. O binário separado foi removido. A superfície é
+  limitada, com leitura por padrão e mutações somente com `--mcp-write`.
+  `scripts/mcp_smoke.py` validou initialize, ferramentas, paginação e rejeição
+  de argumentos inválidos contra um processo real do editor.
+- `tdark-engine` separa contratos, renderer, RHI e automação do frontend. O host
+  nativo compila sem Bevy/wgpu e os testes Vulkan/PBR anteriores continuam
+  válidos. O editor legado ainda usa Bevy; Inspector, docking, assets,
+  animação, áudio/input e a apresentação completa ainda precisam migrar antes
+  de remover esse frontend com segurança.
+- A navegação deixou de rebakear por morte/desativação temporária de agente:
+  clearance é autoria estática. O teste de geometria (8) e o ciclo do soldado
+  (2) passaram.
+- RT medido com Realtime/DLSS terminou sem alteração de configuração, câmera
+  ativa e sem erros de pipeline; houve passe Solari e 4 amostras por quadro,
+  mas nenhum passe de DLSS Ray Reconstruction foi observado. PT/Reference
+  também terminou sem erro de pipeline e com 4 amostras por quadro; a telemetria
+  não expôs passe `pathtracer`, portanto sua qualidade ainda não está comprovada.
+  O status agora distingue explicitamente “PT ativo; reconstrução temporal não
+  aplicada” e “ReSTIR ativo; DLSS Ray Reconstruction não observado”.
+- Pendentes: executar a apresentação nativa completa do editor (UI/Inspector),
+  provar o caminho PT no backend e integrar reconstrução/denoising reais antes
+  de declarar paridade com RT/PT de produção.
+
 ## Destruição preparada e início do renderer nativo — 5 de dezembro de 2026
 
 - O trabalho anterior foi preservado no [PR #1](https://github.com/gabrieloliveirabrito/tdark-engine/pull/1),

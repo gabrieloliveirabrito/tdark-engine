@@ -6646,6 +6646,26 @@ dependencies = [
  "serde_json",
  "sysinfo",
  "tdark-core",
+ "tdark-services",
+ "windows 0.62.0",
+]
+
+[[package]]
+name = "tdark-engine"
+version = "0.1.0"
+dependencies = [
+ "tdark-core",
+ "tdark-renderer",
+ "tdark-rhi",
+ "tdark-services",
+]
+
+[[package]]
+name = "tdark-native"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tdark-engine",
  "windows 0.62.0",
 ]
 
@@ -6671,6 +6691,7 @@ name = "tdark-services"
 version = "0.1.0"
 dependencies = [
  "futures-util",
+ "getrandom 0.3.4",
  "glam 0.33.12",
  "quinn",
  "rcgen",

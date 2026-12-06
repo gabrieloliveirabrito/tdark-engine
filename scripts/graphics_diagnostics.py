@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--rt", choices=["Off", "Realtime", "Reference"], default="Off")
     parser.add_argument("--seconds", type=int, default=300)
     parser.add_argument("--game", action="store_true")
+    parser.add_argument("--mcp", action="store_true")
     parser.add_argument("--scene", type=Path)
     parser.add_argument("--hide-model", action="append", default=[])
     parser.add_argument("--freeze-model", action="append", default=[])
@@ -41,6 +42,8 @@ def main():
     command = [str(root / "target/debug/tdark-editor.exe"), "--project", str(project),
                "--backend", args.backend, "--diagnostic-settings", str(settings_path),
                "--render-report", str(report), "--frame-probe-seconds", str(args.seconds)]
+    if args.mcp:
+        command.append("--mcp")
     scene_path = args.scene or project / manifest["entry_scene"]
     scene = json.loads(scene_path.read_text(encoding="utf-8"))
     for entity in scene["entities"]:

@@ -53,6 +53,32 @@ fn turning_a_character_does_not_rebake_the_static_navigation_mesh() {
     );
 }
 #[test]
+fn disabling_and_respawning_an_agent_preserves_static_navigation() {
+    let mut scene = empty();
+    let mut agent = SceneEntity::living();
+    agent.transform.scale = Vec3::new(0.7, 1.8, 0.7);
+    agent.navigation = Some(NavigationAgent {
+        target: None,
+        speed: 2.,
+        patrol: vec![],
+        patrol_index: 0,
+    });
+    scene.entities.push(agent);
+    let terrain = tdark_core::terrain::TerrainBake::build(&scene.terrain);
+    let mut nav = NavMesh::build(&scene);
+    let revision = nav.revision;
+    for enabled in [false, true, false, true] {
+        scene.entities[0].enabled = enabled;
+        assert!(nav.update(&scene, &terrain).is_empty());
+        assert_eq!(nav.revision, revision);
+    }
+    scene.entities.clear();
+    assert!(
+        !nav.update(&scene, &terrain).is_empty(),
+        "removing an agent definition still updates capabilities"
+    );
+}
+#[test]
 fn narrow_portals_respect_the_configured_and_actual_agent_radius() {
     let mut s = empty();
     for z in [-8.15, 8.15] {
