@@ -55,6 +55,38 @@ pub struct RuntimeMetrics {
     pub routes_rebuilt: u64,
     #[serde(default)]
     pub boundary_recoveries: u64,
+    #[serde(default)]
+    pub game_ms: Option<f32>,
+    #[serde(default)]
+    pub navigation_ms: Option<f32>,
+    #[serde(default)]
+    pub navigation_peak_ms: Option<f32>,
+    #[serde(default)]
+    pub routing_ms: Option<f32>,
+    #[serde(default)]
+    pub physics_ms: Option<f32>,
+}
+
+// Native diagnostics only: Instant is not available in the bare Wasm host.
+#[derive(Default)]
+struct TickTimer {
+    #[cfg(not(target_arch = "wasm32"))]
+    started: Option<std::time::Instant>,
+}
+impl TickTimer {
+    fn start() -> Self {
+        Self {
+            #[cfg(not(target_arch = "wasm32"))]
+            started: Some(std::time::Instant::now()),
+        }
+    }
+    fn ms(&self) -> Option<f32> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(started) = self.started {
+            return Some(started.elapsed().as_secs_f32() * 1000.);
+        }
+        None
+    }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct EntityPose {
@@ -463,9 +495,13 @@ impl Simulation {
         if input.paused {
             return;
         }
+        let tick_timer = TickTimer::start();
+        let game_timer = TickTimer::start();
         self.game.receive_input(input);
         self.game
             .before_physics(&mut self.scene, &self.physics, FIXED_DT);
+        self.metrics.game_ms = game_timer.ms();
+        self.break_damaged_prefabs();
         self.physics.sync_character_poses(&self.scene);
         self.physics.sync_enabled(&self.scene);
         let player = self
@@ -477,7 +513,14 @@ impl Simulation {
         self.previous_poses = poses(&self.scene);
         let terrain = self.physics.update_terrain(&self.scene.terrain);
         self.metrics.terrain_tiles_rebuilt = terrain.rebuilt.len();
+        let nav_timer = TickTimer::start();
         let nav = self.nav.update(&self.scene, &self.physics.terrain);
+        self.metrics.navigation_ms = nav_timer.ms();
+        if let Some(ms) = self.metrics.navigation_ms {
+            self.metrics.navigation_peak_ms =
+                Some(self.metrics.navigation_peak_ms.unwrap_or(0.).max(ms));
+        }
+        self.metrics.routing_ms = self.metrics.navigation_ms.map(|_| 0.);
         self.metrics.nav_tiles_rebuilt = nav.rebuilt.len();
         self.metrics.nav_polygons = self.nav.polygon_count();
         self.metrics.nav_revision = self.nav.revision;
@@ -521,6 +564,7 @@ impl Simulation {
                                 && (*goal - target).with_y(0.).length() <= 0.5
                         });
                 if stale && !known_failure {
+                    let route_timer = TickTimer::start();
                     self.metrics.routes_rebuilt += 1;
                     if let Some(path) = self.nav.path(position, target) {
                         self.routes.insert(e.id, path);
@@ -528,6 +572,9 @@ impl Simulation {
                     } else {
                         self.routes.remove(&e.id);
                         self.failed_routes.insert(e.id, (self.nav.revision, target));
+                    }
+                    if let Some(ms) = route_timer.ms() {
+                        self.metrics.routing_ms = Some(self.metrics.routing_ms.unwrap_or(0.) + ms);
                     }
                 }
                 let desired = if distance > 1.2 {
@@ -569,8 +616,27 @@ impl Simulation {
         {
             self.physics.impulse(hit.entity, look * 8. + Vec3::Y * 2.);
         }
+        let physics_timer = TickTimer::start();
         self.physics.step();
         self.physics.sync(&mut self.scene);
+        for impact in &self.physics.impacts {
+            self.scene.damage(
+                impact.first,
+                crate::destruction::DamageSource::Impact {
+                    energy_j: impact.energy_j,
+                    character: impact.second_character,
+                },
+            );
+            self.scene.damage(
+                impact.second,
+                crate::destruction::DamageSource::Impact {
+                    energy_j: impact.energy_j,
+                    character: impact.first_character,
+                },
+            );
+        }
+        self.break_damaged_prefabs();
+        self.metrics.physics_ms = physics_timer.ms();
         for id in self.enforce_world_bounds() {
             before.insert(id, self.scene.world_position(id));
         }
@@ -678,6 +744,31 @@ impl Simulation {
         }
         self.metrics.tick += 1;
         self.metrics.contacts = self.physics.contacts.len();
+        if let Some(ms) = tick_timer.ms() {
+            self.metrics.simulation_ms = ms;
+        }
+    }
+    fn break_damaged_prefabs(&mut self) {
+        let roots = self
+            .scene
+            .entities
+            .iter()
+            .filter(|entity| {
+                self.scene.enabled_in_hierarchy(entity.id)
+                    && entity.destructible.as_ref().is_some_and(|config| {
+                        !config.broken && config.health <= 0. && !config.fragments.is_empty()
+                    })
+            })
+            .map(|entity| entity.id)
+            .collect::<Vec<_>>();
+        if roots.is_empty() {
+            return;
+        }
+        let before = self.scene.clone();
+        for root in roots {
+            let _ = self.scene.break_prefab(root);
+        }
+        self.physics.reconcile(&before, &self.scene);
     }
     fn enforce_world_bounds(&mut self) -> Vec<EntityId> {
         let Some(bounds) = self.scene.world_bounds.clone() else {

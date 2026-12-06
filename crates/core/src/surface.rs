@@ -13,6 +13,7 @@ pub struct SurfaceMesh {
     pub interior: bool,
     /// False when geometry is a collision/planting copy of an imported PBR model.
     pub render: bool,
+    pub convex_collision: bool,
 }
 impl Default for SurfaceMesh {
     fn default() -> Self {
@@ -23,6 +24,7 @@ impl Default for SurfaceMesh {
             plantable: false,
             interior: false,
             render: true,
+            convex_collision: false,
         }
     }
 }

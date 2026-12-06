@@ -10,7 +10,8 @@ use std::{
     panic::{AssertUnwindSafe, catch_unwind},
 };
 
-pub const ABI_VERSION: u32 = 3;
+// Older modules would silently discard the new destruction component in JSON.
+pub const ABI_VERSION: u32 = 4;
 #[repr(C)]
 pub struct BufferView {
     pub data: *const u8,

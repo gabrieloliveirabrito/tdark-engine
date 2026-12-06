@@ -38,7 +38,11 @@ impl GameModule {
                 .map_err(|e| e.to_string())?;
         let api = unsafe { entry() };
         if api.version != tdark_core::plugin::ABI_VERSION {
-            return Err("Versão incompatível do módulo de scripts".into());
+            return Err(format!(
+                "Módulo de scripts ABI {}; a engine exige ABI {}. Recompile o módulo do projeto antes de jogar.",
+                api.version,
+                tdark_core::plugin::ABI_VERSION
+            ));
         }
         Ok(Arc::new(Self {
             api,

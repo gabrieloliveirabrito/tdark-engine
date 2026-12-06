@@ -114,3 +114,115 @@ a API do processo inteiro, inclusive do editor, e exige reabri-lo.
 As **alturas do terreno** guardam a elevação de cada ponto da grade. Muitos zeros significam terreno plano, não um erro. É possível omitir a lista quando todo o terreno for plano, desde que o carregador reconstrua exatamente essa grade. Da mesma forma, um componente ausente não precisa ser salvo como `null`. A economia deve preservar compatibilidade e legibilidade.
 
 Consulte `STATUS.md` para distinguir recursos observados funcionando, alterações ainda sem validação e requisitos pendentes. As fotos de progresso ficam em `docs/captures`; uma imagem intermediária com defeitos não é apresentada como resultado final aprovado.
+## Preparação de destruição e renderizador nativo experimental
+
+No Inspector, modelos importados agora têm a seção **Renderizador de modelo**.
+Os controles de física mostram tipo do corpo, massa em kg, atrito, restituição
+e amortecimento. Use **Dinâmico** para objetos móveis e **Fixo** para estruturas.
+A força de empurrão dos personagens aparece em newtons.
+
+Ative **Preparar destruição**, configure vida, tiros, impactos, partes e material
+interno e pressione **Fraturar mesh** fora de Play. O processamento ocorre em
+segundo plano e salva um prefab em `Assets/Prefabs/Fractured`, com peças filhas,
+materiais e arquivos de geometria próprios. Arraste esse prefab para a cena.
+O original permanece preservado. As peças ficam montadas no editor; a instância
+só recebe corpos independentes ao esgotar a vida no runtime ou pelo comando
+explícito `Scene::break_prefab`. Stop descarta o estado temporário do Play.
+O estado intacto exibe a malha original, preservando também a transparência.
+As peças são pré-carregadas e ocultas até a quebra. **Mostrar peças no Scene**
+permite inspecioná-las sem ativar física; mover uma peça manualmente é uma edição
+explícita que quebra aquela instância, com suporte ao histórico da cena.
+O módulo de scripts usa ABI 4 para preservar os novos componentes; módulos
+antigos precisam ser recompilados. Jogar continua sem chamar Cargo.
+
+A preparação atual aceita primitivas volumétricas e modelos glTF/GLB estáticos
+fechados, até 128 partes, preservando materiais e dois canais UV. Rigs exigem
+exportação de uma pose estática; superfícies abertas precisam de espessura.
+Os cortes são planos com tampas internas e suportam contornos com furos; não
+há fratura procedural por bala nem propagação estrutural. Cada peça usa colisor
+convexo preparado offline, que aproxima concavidades. Modelos importados sem
+colisão autoral recebem também um colisor convexo intacto. O dano de impacto
+estima a energia linear de aproximação em contatos novos. Contato de personagens fica
+excluído por padrão. Dano de tiro pode ser enviado com
+`scene.damage(id, DamageSource::Bullet(valor))`.
+
+Falhas confirmadas de dados de modelos aparecem em vermelho no Scene e no
+Inspector, com o motivo. A verificação é assíncrona e acompanha alterações na
+origem e dependências externas; **Revalidar modelo** permite repetir manualmente.
+Esse aviso não faz parte da cena serializada, do Game ou do jogo exportado.
+
+Os crates `tdark-renderer` e `tdark-rhi` iniciam a migração nativa. O caminho
+experimental implementa upload/readback, raster offscreen, profundidade,
+base color, roughness/metallic, luz direcional, exposição e tone mapping, sem
+Bevy. Ele ainda não substitui o host editorial/runtime: modelos importados,
+animação, texturas, terreno com materiais, vegetação, sombras, reflexos, RT/PT,
+denoising, upscalers, áudio/input e apresentação precisam de migração/paridade.
+DX12 e Metal nativos permanecem pendentes. Conteúdo ainda não suportado retorna
+erro; não é omitido silenciosamente.
+
+Para validar esse estágio em Windows x64 com Vulkan, sem salvar imagens:
+
+```powershell
+python scripts/setup_native_renderer.py
+cargo test -p tdark-rhi --test vulkan_transfer --locked -- --ignored --nocapture
+cargo test -p tdark-renderer --features vulkan-raster --test native_pbr --locked -- --include-ignored --nocapture
+```
+
+O setup armazena somente em `target/native-tools` a distribuição oficial do
+[DXC](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.10.2611),
+fixada por versão e SHA-256. Outros hosts podem fornecer o DXC com suporte a
+SPIR-V por `DXC_PATH`; o compilador não é dependência do jogo exportado.
+
+## MCP local e apresentação nativa
+
+O editor e o runtime podem expor consultas locais com `--mcp`. Isso é opt-in:
+não abre porta na rede nem captura a tela. O próprio processo do editor mantém o
+servidor e usa o transporte [stdio do MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
+por `--mcp-stdio`; o descritor temporário fica em
+`.tdark/mcp/<pid>.json`; não compartilhe esse arquivo. Fechar a sessão remove-o.
+
+```powershell
+cargo build -p tdark-desktop --bin tdark-editor --locked
+.\target\debug\tdark-editor.exe --project examples/tdark-sandbox --mcp
+```
+
+No cliente MCP, configure o próprio executável `target/debug/tdark-editor.exe`
+com `--project <caminho absoluto do projeto> --mcp --mcp-stdio`. O processo
+permanece como editor gráfico e o protocolo usa somente stdin/stdout; a
+integração não registra automaticamente o servidor em clientes externos.
+
+As ferramentas são `engine_status`, `scene_entities`, `scene_entity` e
+`console_tail`. A hierarquia retorna até 100 itens por consulta, 40 por padrão;
+use `offset` e `limit`. Geometria e texturas não são incluídas. Consultas não
+acionam compilação, captura, atualização dos assets ou salvamento da cena.
+As respostas têm limite de tamanho e erros reais; não garantem economia fixa
+de tokens, mas permitem consultar somente o estado necessário.
+
+No editor, `--mcp --mcp-write` habilita também `play_control` e `scene_transform`.
+Transforms usam posição/escala em metros e rotação em graus; a edição participa
+do histórico autoral e não salva arquivos. Play mantém o estado temporário.
+Runtime e host nativo oferecem somente leitura. O protocolo não executa código
+arbitrário. Para verificar uma sessão sem imagens nem edições:
+
+```powershell
+python scripts/mcp_smoke.py --project examples/tdark-sandbox
+```
+
+`tdark-native` é um host separado, dentro de `crates/desktop/native`, sem Bevy
+ou wgpu. Ele apresenta o raster Vulkan/Ash em uma janela Win32 com swapchain,
+profundidade e controles de câmera por setas/roda do mouse. Sem `--scene`, abre
+uma cena de validação identificada como tal; `--scene <json>` carrega somente
+conteúdo já suportado pelo renderer nativo e rejeita os demais recursos.
+
+```powershell
+cargo build -p tdark-native --locked
+.\target\debug\tdark-native.exe --project examples/tdark-sandbox --mcp
+```
+
+Geometria e pipeline são preparados na abertura; mover a câmera não os recria.
+Resize recria a swapchain e o alvo; minimizar suspende o desenho. A transferência
+para a swapchain ocorre na GPU, sem readback da imagem. O caminho ainda usa
+sincronização de um quadro por vez. Este marco de apresentação não substitui o
+editor completo: Inspector, docking, modelos importados, animação, materiais
+texturizados e demais recursos listados acima continuam em migração. O editor
+habitual permanece Bevy até haver paridade funcional.

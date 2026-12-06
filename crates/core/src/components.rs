@@ -20,6 +20,7 @@ optional_component!(
     RigidBody => rigid_body, CharacterController => character_controller, PlayerInput => player_input,
     ScreenText => ui_text,
     BoneSocket => bone_socket,
+    crate::destruction::Destructible => destructible,
 );
 impl Component for Transform {
     fn get(entity: &SceneEntity) -> Option<&Self> {

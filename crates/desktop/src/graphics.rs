@@ -26,6 +26,8 @@ use tdark_core::graphics::{
 
 #[derive(Resource, Default, Clone, Serialize, Deserialize)]
 pub struct GraphicsStatus {
+    pub scene_camera_active: bool,
+    pub simulation: Option<tdark_core::simulation::RuntimeMetrics>,
     pub vegetation: crate::foliage::VegetationStats,
     pub terrain_materials: crate::soil::SoilStats,
     pub frame_interval_ms: f64,
@@ -53,6 +55,9 @@ pub struct GraphicsStatus {
     pub ray_reconstruction_available: bool,
     pub denoising_active: bool,
     pub reconstruction_active: String,
+    pub temporal_history_resets: u64,
+    pub ray_samples_per_frame: u32,
+    pub path_samples_per_frame: u32,
     pub mesh_entities: usize,
     pub visible_mesh_entities: usize,
     pub raytracing_mesh_entities: usize,
@@ -115,6 +120,12 @@ fn collect_pipeline_health(
 }
 #[derive(Resource, Default)]
 pub struct AppliedGraphics(Option<GraphicsSettings>);
+#[derive(Resource, Default)]
+pub struct TemporalHistory {
+    camera: Option<(Vec3, Quat, UVec2)>,
+    settings: Option<GraphicsSettings>,
+    pub resets: u64,
+}
 #[derive(Component)]
 pub struct RasterShadows(bool);
 #[derive(SystemParam)]
@@ -277,6 +288,7 @@ pub fn apply(
 ) {
     let _timer = resources.timings.measure("graphics");
     status.frame_interval_ms = f64::from(state.cpu_ms);
+    status.simulation = state.live.as_ref().map(|snapshot| snapshot.metrics.clone());
     status.recent_max_frame_interval_ms =
         state.frame_times.iter().copied().fold(0., f32::max).into();
     status.cpu_stage_ms = resources.timings.snapshot();
@@ -324,7 +336,8 @@ pub fn apply(
     if let Ok(health) = pipeline_health.0.lock() {
         status.pipeline_health = health.clone();
     }
-    if let Ok((_, _, transform)) = camera.single() {
+    if let Ok((_, camera, transform)) = camera.single() {
+        status.scene_camera_active = camera.is_active;
         status.camera_position = transform.translation().to_array();
     }
     if !report.0 {
@@ -398,6 +411,36 @@ pub fn apply(
     } else {
         "Nenhum passe DLSS medido neste momento".into()
     };
+    if reference
+        && matches!(
+            config.reconstruction,
+            Reconstruction::Auto | Reconstruction::Dlss
+        )
+    {
+        status.reconstruction_active = "PT ativo; reconstrução temporal não aplicada".into();
+    } else if rt
+        && matches!(
+            config.reconstruction,
+            Reconstruction::Auto | Reconstruction::Dlss
+        )
+        && !status.denoising_active
+        && !status
+            .gpu_pass_ms
+            .iter()
+            .any(|(pass, _)| pass.contains("dlss_super_resolution"))
+    {
+        status.reconstruction_active = "ReSTIR ativo; DLSS Ray Reconstruction não observado".into();
+    }
+    status.ray_samples_per_frame = if rt && config.ray_tracing == RayTracing::Realtime {
+        match config.ray_tracing_quality {
+            RayTracingQuality::Performance => 1,
+            RayTracingQuality::High => 4,
+            RayTracingQuality::Ultra => 8,
+        }
+    } else {
+        0
+    };
+    status.path_samples_per_frame = if rt && reference { 4 } else { 0 };
     window.title = format!(
         "TDark {} · {} | {} | {} | DLSS: {} | FSR: {} | RT: {}",
         if state.launcher {
@@ -586,6 +629,7 @@ pub fn apply(
                 }
                 RayTracing::Reference => {
                     camera.insert(Pathtracer {
+                        reset: true,
                         denoise: config.path_tracing_denoise,
                         ..default()
                     });
@@ -698,4 +742,55 @@ pub fn apply(
             }
         }
     }
+}
+
+/// Track temporal validity outside the one-shot graphics configuration system.
+/// ReSTIR can reproject ordinary motion, but a camera cut, viewport resize, or
+/// renderer setting change must clear reservoirs and the path-tracing buffer.
+pub fn track_temporal_history(
+    state: Res<EditorState>,
+    mut history: ResMut<TemporalHistory>,
+    mut status: ResMut<GraphicsStatus>,
+    mut camera: Query<
+        (
+            &Camera,
+            &GlobalTransform,
+            Option<&mut SolariLighting>,
+            Option<&mut Pathtracer>,
+        ),
+        With<SceneCamera>,
+    >,
+) {
+    let Some((camera, transform, mut solari, mut pathtracer)) =
+        camera.iter_mut().find(|(camera, _, _, _)| camera.is_active)
+    else {
+        return;
+    };
+    let Some(viewport) = camera.physical_viewport_size() else {
+        return;
+    };
+    let (_, rotation, position) = transform.to_scale_rotation_translation();
+    let config = state.settings.current.graphics.clone();
+    let cut = history.camera.as_ref().is_some_and(
+        |(previous_position, previous_rotation, previous_viewport)| {
+            position.distance(*previous_position) > 0.35
+                || rotation.angle_between(*previous_rotation) > 12_f32.to_radians()
+                || viewport != *previous_viewport
+        },
+    ) || history
+        .settings
+        .as_ref()
+        .is_some_and(|previous| previous != &config);
+    if cut {
+        if let Some(ref mut lighting) = solari {
+            lighting.reset = true;
+        }
+        if let Some(ref mut tracer) = pathtracer {
+            tracer.reset = true;
+        }
+        history.resets = history.resets.saturating_add(1);
+        status.temporal_history_resets = history.resets;
+    }
+    history.camera = Some((position, rotation, viewport));
+    history.settings = Some(config);
 }

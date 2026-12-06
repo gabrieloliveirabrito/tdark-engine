@@ -54,6 +54,11 @@ pub struct EditorState {
     pub project: Project,
     pub asset_index: tdark_core::assets::AssetIndex,
     pub asset_browser: crate::asset_browser::AssetBrowser,
+    pub model_issues: std::collections::BTreeMap<String, String>,
+    pub model_recheck: Option<String>,
+    pub fracture_request: Option<EntityId>,
+    pub fracture_busy: bool,
+    pub fracture_preview: Option<EntityId>,
     pub pending_asset_drop: Option<(PathBuf, bevy::prelude::Vec2)>,
     pub project_dir: PathBuf,
     pub path: PathBuf,
@@ -221,6 +226,11 @@ impl EditorState {
             project,
             asset_index,
             asset_browser: Default::default(),
+            model_issues: Default::default(),
+            model_recheck: None,
+            fracture_request: None,
+            fracture_busy: false,
+            fracture_preview: None,
             pending_asset_drop: None,
             project_dir,
             path,
@@ -292,6 +302,26 @@ impl EditorState {
     }
     pub fn active_scene(&self) -> &Scene {
         self.live.as_ref().map(|s| &s.scene).unwrap_or(&self.scene)
+    }
+    pub fn render_visible(&self, id: EntityId) -> bool {
+        let scene = self.active_scene();
+        if !self.standalone
+            && !self.game_view
+            && let Some(root) = self.fracture_preview
+            && let Some(config) = scene
+                .entity(root)
+                .and_then(|entity| entity.destructible.as_ref())
+            && !config.broken
+            && !config.fragments.is_empty()
+        {
+            if id == root {
+                return false;
+            }
+            if config.fragments.contains(&id) {
+                return scene.enabled_in_hierarchy(id);
+            }
+        }
+        scene.render_visible(id)
     }
     pub fn render_alpha(&self) -> f32 {
         self.live
@@ -523,6 +553,7 @@ impl EditorState {
         }
     }
     pub fn send_edit(&mut self) {
+        self.active_scene_mut().break_edited_prefabs();
         self.dirty = true;
         if let (Some(_), Some(live), Some(before)) =
             (&self.session, &self.live, &self.received_scene)

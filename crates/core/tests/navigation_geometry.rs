@@ -10,6 +10,75 @@ fn empty() -> Scene {
     s
 }
 #[test]
+fn turning_a_character_does_not_rebake_the_static_navigation_mesh() {
+    let mut scene = empty();
+    let mut agent = SceneEntity::living();
+    agent.navigation = Some(NavigationAgent {
+        target: None,
+        speed: 2.,
+        patrol: vec![],
+        patrol_index: 0,
+    });
+    agent.transform.scale = Vec3::new(0.7, 1.8, 0.7);
+    let id = agent.id;
+    scene.entities.push(agent);
+    let terrain = tdark_core::terrain::TerrainBake::build(&scene.terrain);
+    let mut nav = NavMesh::build(&scene);
+    let revision = nav.revision;
+    for angle in [1., 17., 45., 73., 91., 137., 179.] {
+        scene
+            .entities
+            .iter_mut()
+            .find(|e| e.id == id)
+            .unwrap()
+            .transform
+            .rotation
+            .y = angle;
+        assert!(
+            nav.update(&scene, &terrain).is_empty(),
+            "rebaked at {angle} degrees"
+        );
+        assert_eq!(nav.revision, revision);
+    }
+    scene
+        .entities
+        .iter_mut()
+        .find(|e| e.id == id)
+        .unwrap()
+        .transform
+        .scale *= 1.2;
+    assert!(
+        !nav.update(&scene, &terrain).is_empty(),
+        "real size edits must still rebake"
+    );
+}
+#[test]
+fn disabling_and_respawning_an_agent_preserves_static_navigation() {
+    let mut scene = empty();
+    let mut agent = SceneEntity::living();
+    agent.transform.scale = Vec3::new(0.7, 1.8, 0.7);
+    agent.navigation = Some(NavigationAgent {
+        target: None,
+        speed: 2.,
+        patrol: vec![],
+        patrol_index: 0,
+    });
+    scene.entities.push(agent);
+    let terrain = tdark_core::terrain::TerrainBake::build(&scene.terrain);
+    let mut nav = NavMesh::build(&scene);
+    let revision = nav.revision;
+    for enabled in [false, true, false, true] {
+        scene.entities[0].enabled = enabled;
+        assert!(nav.update(&scene, &terrain).is_empty());
+        assert_eq!(nav.revision, revision);
+    }
+    scene.entities.clear();
+    assert!(
+        !nav.update(&scene, &terrain).is_empty(),
+        "removing an agent definition still updates capabilities"
+    );
+}
+#[test]
 fn narrow_portals_respect_the_configured_and_actual_agent_radius() {
     let mut s = empty();
     for z in [-8.15, 8.15] {

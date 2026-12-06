@@ -323,6 +323,11 @@ fn editor_frames(
     window: Single<&Window, With<bevy::window::PrimaryWindow>>,
     mut registered: Local<Option<Handle<Image>>>,
 ) {
+    // Standalone previews already render directly to their own window. Only
+    // the editor may replace its Scene camera with an alternate-API worker.
+    if state.standalone {
+        return;
+    }
     let _timer = timings.measure("embedded_game_transfer");
     let current = state.preview.as_ref().and_then(|p| p.image.clone());
     if *registered != current {
@@ -711,5 +716,42 @@ pub fn install(app: &mut App, is_worker: bool) {
         }
     } else {
         app.add_systems(Update, editor_frames.after(crate::view::update));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn standalone_preview_keeps_its_camera_and_does_not_launch_an_editor_worker() {
+        let mut state = EditorState::new(true);
+        state.launcher = false;
+        state.game_view = true;
+        state.editor_backend = "Vulkan".into();
+        state.settings.current.graphics.backend = GraphicsBackend::Vulkan;
+        state.session = Some(crate::state::PlaySession {
+            runtime: crate::game_module::EmbeddedRuntime::Builtin(Box::new(
+                tdark_core::simulation::Simulation::new(state.scene.clone()),
+            )),
+            paused: false,
+            last_tick: 0,
+            last_sample: 0,
+            received: Instant::now(),
+        });
+        let mut app = App::new();
+        app.insert_resource(state)
+            .init_resource::<crate::diagnostics::CpuTimings>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<EguiUserTextures>()
+            .add_systems(Update, editor_frames);
+        app.world_mut()
+            .spawn((Window::default(), bevy::window::PrimaryWindow));
+        let camera = app.world_mut().spawn((SceneCamera, Camera::default())).id();
+        app.update();
+        let state = app.world().resource::<EditorState>();
+        assert!(state.game_backend_requested.is_none());
+        assert!(state.preview.is_none());
+        assert!(app.world().get::<Camera>(camera).unwrap().is_active);
     }
 }
